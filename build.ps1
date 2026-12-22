@@ -1,0 +1,29 @@
+﻿# Сборка «Запуск 1С разработчика»: значок + exe. Запуск: powershell -File build.ps1
+$ErrorActionPreference = 'Stop'
+$dir = $PSScriptRoot
+Add-Type -AssemblyName System.Drawing
+$ico = Join-Path $dir 'DevZapusk.ico'
+if (-not (Test-Path $ico)) {
+    $bmp = New-Object System.Drawing.Bitmap 256, 256
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $r = 56; $path.AddArc(8,8,$r,$r,180,90); $path.AddArc(192,8,$r,$r,270,90); $path.AddArc(192,192,$r,$r,0,90); $path.AddArc(8,192,$r,$r,90,90); $path.CloseFigure()
+    $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point 0,0),(New-Object System.Drawing.Point 256,256),[System.Drawing.Color]::FromArgb(167,119,227),[System.Drawing.Color]::FromArgb(110,60,170))
+    $g.FillPath($br, $path)
+    $f = New-Object System.Drawing.Font('Segoe UI', 92, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+    $sf = New-Object System.Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
+    $g.DrawString('</>', $f, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF 0,0,256,256), $sf)
+    $g.Dispose()
+    $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $png = $ms.ToArray()
+    $out = New-Object System.IO.MemoryStream; $w = New-Object System.IO.BinaryWriter $out
+    $w.Write([UInt16]0); $w.Write([UInt16]1); $w.Write([UInt16]1)
+    $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0)
+    $w.Write([UInt16]1); $w.Write([UInt16]32); $w.Write([UInt32]$png.Length); $w.Write([UInt32]22); $w.Write($png); $w.Flush()
+    [IO.File]::WriteAllBytes($ico, $out.ToArray())
+}
+$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ "/win32icon:$ico" "/out:$(Join-Path $dir 'DevZapusk.exe')" `
+    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $dir 'DevZapusk.cs')
+if ($LASTEXITCODE -ne 0) { throw "Сборка не прошла" }
+"Собрано: $(Join-Path $dir 'DevZapusk.exe')"
