@@ -340,10 +340,14 @@ namespace DevZapusk
             }
             bool ok = pr.WaitForExit(soft ? 20000 : 0);
             lock (ConsoleLock) SetConsoleCtrlHandler(IntPtr.Zero, false);
+            // Сервер уже написал «stopped» (база закрыта), но процесс ещё дочищает сеансы, например после убитого клиента. Ждём ещё 40 с.
+            bool closed = false;
+            try { closed = ReadShared(Path.Combine(BaseDir(b), "ibsrv.log")).Contains("Server stopped"); } catch { }
+            if (!ok && closed) ok = pr.WaitForExit(40000);
             if (ok) { Zhurnal("Сервер остановлен штатно: " + b.Name); return true; }
             try { pr.Kill(); pr.WaitForExit(5000); } catch { }
-            Zhurnal("Сервер остановлен принудительно: " + b.Name);
-            return false;
+            Zhurnal(closed ? "Сервер закрыл базу штатно, процесс завершён принудительно: " + b.Name : "Сервер остановлен принудительно: " + b.Name);
+            return closed;
         }
 
         public static bool DesignerDirect(string platform) { return Cmp(Ver(platform), new[] { 8, 3, 23 }) >= 0; }
