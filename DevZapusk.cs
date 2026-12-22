@@ -1,4 +1,4 @@
-﻿// Запуск 1С разработчика (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
+﻿// Запуск 1С и релиз (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
 // Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/dev-zapusk-1c
 using System;
 using System.Collections.Generic;
@@ -15,8 +15,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Запуск 1С разработчика")]
-[assembly: AssemblyProduct("Запуск 1С разработчика")]
+[assembly: AssemblyTitle("Запуск 1С и релиз")]
+[assembly: AssemblyProduct("Запуск 1С и релиз")]
 [assembly: AssemblyDescription("Открывает базы 1С через автономный сервер ibsrv. Только для разработки и тестов.")]
 [assembly: AssemblyCompany("Михаил Новиков")]
 [assembly: AssemblyCopyright("Михаил Новиков, 2026")]
@@ -715,7 +715,7 @@ namespace DevZapusk
 
         public Glavnoe()
         {
-            Text = "Запуск 1С разработчика";
+            Text = "Запуск 1С и релиз";
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(660, 540);
             MinimumSize = new Size(580, 490);
