@@ -258,7 +258,9 @@ namespace DevZapusk
                 a.Append("--db-path=\"" + b.FilePath + "\"");
             a.Append(" --data=\"" + DataDir(b) + "\" --name=" + IbName(p) + " --http-address=localhost --http-port=" + p.Http);
             a.Append(" --direct-regport=" + p.Reg + " --direct-range=" + p.RangeLo + ":" + p.RangeHi);
-            if (full) a.Append(" --disable-ssh-gate --debug=http --debug-port=" + p.Debug + " --monitor-port=" + p.Monitor + " --schedule-jobs=deny");
+            // --schedule-jobs=deny НЕ ставим: типовые (БСП) при входе ждут фоновое задание и клиент висит на заставке (проверено 22.12.2026).
+            // Защита копии - окно БСП «Это копия», оно само отключает обмены и почту.
+            if (full) a.Append(" --disable-ssh-gate --debug=http --debug-port=" + p.Debug + " --monitor-port=" + p.Monitor);
             return a.ToString();
         }
 
