@@ -1,5 +1,5 @@
-// Запуск 1С разработчика (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
-// Только для разработки и тестов. Чат 8008, ответы 40359-40361, 22.12.2026.
+﻿// Запуск 1С разработчика (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
+// Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/dev-zapusk-1c
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -103,6 +103,13 @@ namespace DevZapusk
             return res;
         }
 
+        // Время изменения списков баз: окно перечитывает список, если его поменяли снаружи (1С, другая программа).
+        public static DateTime ListStamp()
+        {
+            DateTime a = File.Exists(V8i) ? File.GetLastWriteTimeUtc(V8i) : DateTime.MinValue, b = File.Exists(SqlList) ? File.GetLastWriteTimeUtc(SqlList) : DateTime.MinValue;
+            return a > b ? a : b;
+        }
+
         public static void AddFileBase(string name, string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(V8i));
@@ -117,11 +124,67 @@ namespace DevZapusk
             Zhurnal("Добавлена файловая база " + name + " = " + path);
         }
 
+        static string SqlLine(Baza b) { return string.Join("|", new[] { b.Name, b.Dbms, b.DbServer, b.DbName, b.DbUser, b.Version, b.AddParams }); }
+
         public static void AddSqlBase(Baza b)
         {
             Directory.CreateDirectory(Home);
-            File.AppendAllText(SqlList, string.Join("|", new[] { b.Name, b.Dbms, b.DbServer, b.DbName, b.DbUser, b.Version, b.AddParams }) + "\r\n", Encoding.UTF8);
+            File.AppendAllText(SqlList, SqlLine(b) + "\r\n", Encoding.UTF8);
             Zhurnal("Добавлена SQL-база " + b.Name + " = " + b.Dbms + " " + b.DbServer + "/" + b.DbName);
+        }
+
+        // ---------- правка и удаление (перед правкой - копия файла списка) ----------
+        static void Backup(string f) { if (File.Exists(f)) File.Copy(f, f + ".bak_devzapusk_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")); }
+        static bool IsHeader(string s) { s = s.Trim().TrimStart('﻿'); return s.StartsWith("[") && s.EndsWith("]"); }
+
+        // Секция базы в ibases.v8i: заголовок [Имя] и тот же ID. Возвращает [начало, конец) строк или null.
+        static int[] FindSection(List<string> lines, Baza b)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Trim().TrimStart('﻿') != "[" + b.Name + "]") continue;
+                int j = i + 1; string id = "";
+                for (; j < lines.Count && !IsHeader(lines[j]); j++) if (lines[j].StartsWith("ID=")) id = lines[j].Substring(3).Trim();
+                if (b.Id == "" || id == b.Id) return new[] { i, j };
+            }
+            return null;
+        }
+
+        // nw == null - удалить базу из списка. Файлы самой базы не трогаем.
+        public static void SaveBase(Baza old, Baza nw)
+        {
+            if (old.IsSql)
+            {
+                var sl = File.ReadAllLines(SqlList, Encoding.UTF8).ToList();
+                int at = sl.FindIndex(l => l == SqlLine(old));
+                if (at < 0) throw new Exception("Базы «" + old.Name + "» уже нет в списке. Нажмите F5.");
+                Backup(SqlList);
+                if (nw == null) sl.RemoveAt(at); else sl[at] = SqlLine(nw);
+                File.WriteAllLines(SqlList, sl, new UTF8Encoding(true));
+            }
+            else
+            {
+                var lines = File.ReadAllLines(V8i, Encoding.UTF8).ToList();
+                var r = FindSection(lines, old);
+                if (r == null) throw new Exception("Базы «" + old.Name + "» уже нет в списке 1С. Нажмите F5.");
+                Backup(V8i);
+                if (nw == null) lines.RemoveRange(r[0], r[1] - r[0]);
+                else
+                {
+                    lines[r[0]] = "[" + nw.Name + "]";
+                    int end = r[1];
+                    var vals = new[] { new[] { "Connect", nw.Connect }, new[] { "Version", nw.Version }, new[] { "App", nw.App == "" ? "Auto" : nw.App }, new[] { "AdditionalParameters", nw.AddParams } };
+                    foreach (var kv in vals)
+                    {
+                        int at = -1;
+                        for (int i = r[0] + 1; i < end; i++) if (lines[i].StartsWith(kv[0] + "=")) { at = i; break; }
+                        if (at >= 0) { if (kv[1] == "") { lines.RemoveAt(at); end--; } else lines[at] = kv[0] + "=" + kv[1]; }
+                        else if (kv[1] != "") { lines.Insert(r[0] + 1, kv[0] + "=" + kv[1]); end++; }
+                    }
+                }
+                File.WriteAllLines(V8i, lines, new UTF8Encoding(true));
+            }
+            Zhurnal((nw == null ? "Удалена из списка: " : "Изменена: ") + old.Name + (nw == null ? "" : " -> " + nw.Name + " | " + nw.Connect + " | " + nw.Version + " | " + nw.App + " | " + Mask(nw.AddParams)));
         }
 
         // ---------- платформы 1С (64 и 32 бита) ----------
@@ -352,10 +415,26 @@ namespace DevZapusk
 
         public static bool DesignerDirect(string platform) { return Cmp(Ver(platform), new[] { 8, 3, 23 }) >= 0; }
 
-        public static void RunClient(Baza b, string platform, Porty p, bool designer)
+        // Пароль из параметров (/P...) в журнал не пишем.
+        public static string Mask(string s) { return Regex.Replace(s ?? "", "(/P)\\s*(\"[^\"]*\"|\\S+)", "$1 ***", RegexOptions.IgnoreCase); }
+
+        // Веб-клиент в браузере. url - навигационная ссылка e1cib/...: так 1С открывает её надёжно (проверено 22.12.2026,
+        // тонкий клиент с /URL ссылку не открыл). Пользователь берётся из /N параметров базы, пароль в адрес не кладём.
+        public static void OpenWeb(Baza b, Porty p, string url)
+        {
+            var m = Regex.Match(b.AddParams ?? "", "/N\\s*(\"([^\"]*)\"|(\\S+))", RegexOptions.IgnoreCase);
+            string user = m.Success ? (m.Groups[2].Success && m.Groups[2].Value != "" ? m.Groups[2].Value : m.Groups[3].Value) : "";
+            string web = "http://127.0.0.1:" + p.Http + "/ru_RU/" + (user != "" ? "?N=" + Uri.EscapeDataString(user) : "") + (url != null ? "#" + url : "");
+            Zhurnal("Веб-клиент: " + b.Name + " | " + web);
+            Process.Start(web);
+        }
+
+        // url - навигационная ссылка e1cib/... (кнопка «Перейти по ссылке»), открывается в веб-клиенте.
+        public static void RunClient(Baza b, string platform, Porty p, bool designer, string url = null)
         {
             string bin = Path.Combine(platform, "bin");
             string exe, args;
+            if (!designer && (url != null || b.App.Equals("WebClient", StringComparison.OrdinalIgnoreCase))) { OpenWeb(b, p, url); return; }
             if (designer)
             {
                 exe = Path.Combine(bin, "1cv8.exe");
@@ -368,7 +447,7 @@ namespace DevZapusk
                 args = "ENTERPRISE /WS\"http://127.0.0.1:" + p.Http + "\"";
             }
             if (!string.IsNullOrEmpty(b.AddParams)) args += " " + b.AddParams;
-            Zhurnal((designer ? "Конфигуратор: " : "Предприятие: ") + b.Name + " | " + exe + " " + args);
+            Zhurnal((designer ? "Конфигуратор: " : "Предприятие: ") + b.Name + " | " + exe + " " + Mask(args));
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false });
         }
 
@@ -377,7 +456,7 @@ namespace DevZapusk
         {
             string exe = Path.Combine(platform, @"bin\1cv8.exe");
             string args = "DESIGNER /F\"" + b.FilePath + "\"" + (string.IsNullOrEmpty(b.AddParams) ? "" : " " + b.AddParams);
-            Zhurnal("Конфигуратор (файл): " + b.Name + " | " + exe + " " + args);
+            Zhurnal("Конфигуратор (файл): " + b.Name + " | " + exe + " " + Mask(args));
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false });
         }
     }
@@ -390,7 +469,7 @@ namespace DevZapusk
         {
             Text = "Только для разработчиков";
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(580, 380);
+            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(580, 400);
             Font = new Font("Segoe UI", 9.5f); BackColor = Color.White;
             var t = new Label
             {
@@ -404,7 +483,7 @@ namespace DevZapusk
             var ok = new Button { Text = "Принимаю", Left = 350, Top = 332, Width = 100, Height = 30, Enabled = false, DialogResult = DialogResult.OK };
             var no = new Button { Text = "Выход", Left = 460, Top = 332, Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
             cb.CheckedChanged += (s, e) => ok.Enabled = cb.Checked;
-            Controls.AddRange(new Control[] { t, cb, ok, no });
+            Controls.AddRange(new Control[] { t, cb, ok, no, Ssylka.Make(20, 372, 540) });
             AcceptButton = ok; CancelButton = no;
         }
     }
@@ -461,44 +540,185 @@ namespace DevZapusk
             }
         }
 
-        public static Baza SqlBase(IWin32Window owner)
+        static Form NewDlg(string title, int w, int h)
         {
-            using (var f = new Form { Text = "SQL-база (нужна лицензия разработчика)", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 290), Font = new Font("Segoe UI", 9.5f) })
+            return new Form { Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false,
+                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(w, h), Font = new Font("Segoe UI", 9.5f) };
+        }
+
+        // Строки «подпись - поле», кнопки ОК/Отмена внизу справа.
+        static void Layout(Form f, Control[][] rows, string okText, int labelW)
+        {
+            int y = 14, fieldW = f.ClientSize.Width - labelW - 28;
+            foreach (var r in rows)
             {
-                var dbms = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }; dbms.Items.AddRange(new object[] { "MSSQLServer", "PostgreSQL" }); dbms.SelectedIndex = 0;
-                var name = new TextBox(); var srv = new TextBox { Text = "localhost" }; var db = new TextBox(); var user = new TextBox { Text = "sa" }; var ver = new TextBox();
-                var rows = new Control[][] { new Control[] { new Label { Text = "Название в списке" }, name }, new Control[] { new Label { Text = "СУБД" }, dbms },
+                r[0].Left = 14; r[0].Top = y + 3; r[0].Width = labelW - 6;
+                r[1].Left = 14 + labelW; r[1].Top = y; r[1].Width = r.Length > 2 ? fieldW - 40 : fieldW;
+                if (r.Length > 2) { r[2].Left = 14 + labelW + fieldW - 34; r[2].Top = y - 1; r[2].Width = 34; r[2].Height = 27; }
+                f.Controls.AddRange(r); y += 34;
+            }
+            var ok = new Button { Text = okText, Left = f.ClientSize.Width - 202, Top = f.ClientSize.Height - 40, Width = 92, Height = 28, DialogResult = DialogResult.OK };
+            var no = new Button { Text = "Отмена", Left = f.ClientSize.Width - 104, Top = f.ClientSize.Height - 40, Width = 92, Height = 28, DialogResult = DialogResult.Cancel };
+            f.Controls.AddRange(new Control[] { ok, no }); f.AcceptButton = ok; f.CancelButton = no;
+        }
+
+        static ComboBox Versions(string cur, List<string> platforms)
+        {
+            var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Text = cur };
+            c.Items.Add(""); c.Items.Add("8.3"); c.Items.Add("8.5");
+            foreach (var p in platforms) { var n = Path.GetFileName(p); if (!c.Items.Contains(n)) c.Items.Add(n); }
+            c.Text = cur; return c;
+        }
+
+        static readonly string[][] Apps = { new[] { "Auto", "Выбирать автоматически" }, new[] { "ThinClient", "Тонкий клиент" }, new[] { "ThickClient", "Толстый клиент" }, new[] { "WebClient", "Веб-клиент (браузер)" } };
+
+        // SQL-база: добавить (old == null) или изменить.
+        public static Baza SqlBase(IWin32Window owner, List<string> platforms, Baza old = null)
+        {
+            using (var f = NewDlg(old == null ? "Добавить SQL-базу (нужна лицензия разработчика)" : "Изменить: " + old.Name, 500, 330))
+            {
+                var dbms = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }; dbms.Items.AddRange(new object[] { "MSSQLServer", "PostgreSQL" });
+                dbms.SelectedIndex = old != null && old.Dbms == "PostgreSQL" ? 1 : 0;
+                var name = new TextBox { Text = old != null ? old.Name : "" }; var srv = new TextBox { Text = old != null ? old.DbServer : "localhost" };
+                var db = new TextBox { Text = old != null ? old.DbName : "" }; var user = new TextBox { Text = old != null ? old.DbUser : "sa" };
+                var ver = Versions(old != null ? old.Version : "", platforms); var add = new TextBox { Text = old != null ? old.AddParams : "" };
+                Layout(f, new[] { new Control[] { new Label { Text = "Название в списке" }, name }, new Control[] { new Label { Text = "СУБД" }, dbms },
                     new Control[] { new Label { Text = "Сервер СУБД" }, srv }, new Control[] { new Label { Text = "Имя базы в СУБД" }, db },
-                    new Control[] { new Label { Text = "Пользователь СУБД" }, user }, new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver } };
-                int y = 14;
-                foreach (var r in rows) { r[0].Left = 14; r[0].Top = y + 3; r[0].Width = 190; r[1].Left = 210; r[1].Top = y; r[1].Width = 214; f.Controls.AddRange(r); y += 34; }
-                var ok = new Button { Text = "Добавить", Left = 242, Top = 250, Width = 88, DialogResult = DialogResult.OK };
-                var no = new Button { Text = "Отмена", Left = 336, Top = 250, Width = 88, DialogResult = DialogResult.Cancel };
-                f.Controls.AddRange(new Control[] { ok, no }); f.AcceptButton = ok; f.CancelButton = no;
+                    new Control[] { new Label { Text = "Пользователь СУБД" }, user }, new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver },
+                    new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, old == null ? "Добавить" : "Сохранить", 200);
                 if (f.ShowDialog(owner) != DialogResult.OK || db.Text.Trim() == "") return null;
                 return new Baza { Name = name.Text.Trim() == "" ? db.Text.Trim() + " (SQL)" : name.Text.Trim(), Dbms = (string)dbms.SelectedItem,
-                    DbServer = srv.Text.Trim(), DbName = db.Text.Trim(), DbUser = user.Text.Trim(), Version = ver.Text.Trim() };
+                    DbServer = srv.Text.Trim(), DbName = db.Text.Trim(), DbUser = user.Text.Trim(), Version = ver.Text.Trim(), AddParams = add.Text.Trim(),
+                    Connect = "SQL: " + dbms.SelectedItem + " " + srv.Text.Trim() + " / " + db.Text.Trim() };
+            }
+        }
+
+        // База из списка 1С: изменить название, папку (или строку подключения), версию, вид клиента, параметры.
+        public static Baza EditBase(IWin32Window owner, Baza b, List<string> platforms)
+        {
+            if (b.IsSql) return SqlBase(owner, platforms, b);
+            bool file = b.FilePath != null;
+            using (var f = NewDlg("Изменить: " + b.Name, 560, 250))
+            {
+                var name = new TextBox { Text = b.Name };
+                var where = new TextBox { Text = file ? b.FilePath : b.Connect };
+                var pick = new Button { Text = "...", Visible = file };
+                pick.Click += (s, e) => { using (var fb = new FolderBrowserDialog { Description = "Папка файловой базы 1С (где лежит 1Cv8.1CD)", SelectedPath = where.Text }) if (fb.ShowDialog(f) == DialogResult.OK) where.Text = fb.SelectedPath; };
+                var ver = Versions(b.Version, platforms);
+                var app = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+                foreach (var a in Apps) app.Items.Add(a[1]);
+                app.SelectedIndex = Math.Max(0, Array.FindIndex(Apps, a => a[0].Equals(b.App, StringComparison.OrdinalIgnoreCase)));
+                var add = new TextBox { Text = b.AddParams };
+                Layout(f, new[] { new Control[] { new Label { Text = "Название" }, name }, new Control[] { new Label { Text = file ? "Папка базы" : "Строка подключения" }, where, pick },
+                    new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver }, new Control[] { new Label { Text = "Основной режим запуска" }, app },
+                    new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, "Сохранить", 200);
+                while (true)
+                {
+                    if (f.ShowDialog(owner) != DialogResult.OK) return null;
+                    string w = where.Text.Trim().TrimEnd('\\');
+                    if (name.Text.Trim() == "" || w == "") { MessageBox.Show(f, "Заполните название и " + (file ? "папку базы." : "строку подключения."), f.Text); continue; }
+                    if (file && !File.Exists(Path.Combine(w, "1Cv8.1CD")) &&
+                        MessageBox.Show(f, "В папке «" + w + "» нет файла 1Cv8.1CD. Сохранить всё равно?", f.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) continue;
+                    return new Baza { Name = name.Text.Trim(), Id = b.Id, Connect = file ? "File=\"" + w + "\";" : w, Version = ver.Text.Trim(),
+                        App = Apps[app.SelectedIndex][0], AddParams = add.Text.Trim() };
+                }
+            }
+        }
+
+        public static string Ask(IWin32Window owner, string title, string prompt)
+        {
+            using (var f = NewDlg(title, 560, 130))
+            {
+                f.Controls.Add(new Label { Left = 14, Top = 12, Width = 530, Text = prompt });
+                var tb = new TextBox { Left = 14, Top = 38, Width = 530 };
+                f.Controls.Add(tb);
+                Layout(f, new Control[0][], "Перейти", 0);
+                return f.ShowDialog(owner) == DialogResult.OK ? tb.Text.Trim() : null;
+            }
+        }
+
+        // Настройка: платформа по умолчанию, что делать с серверами при выходе, журнал и папки.
+        public static bool Nastrojka(IWin32Window owner, List<string> platforms)
+        {
+            using (var f = NewDlg("Настройка", 520, 230))
+            {
+                var plat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+                plat.Items.Add("Авто (как в списке 1С)"); foreach (var p in platforms) plat.Items.Add(Core.Title(p));
+                plat.SelectedIndex = platforms.IndexOf(Opcii.Platform) + 1;
+                var exit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+                exit.Items.AddRange(new object[] { "Спрашивать", "Останавливать серверы", "Оставлять работать" });
+                exit.SelectedIndex = Opcii.OnExit == "stop" ? 1 : Opcii.OnExit == "keep" ? 2 : 0;
+                Layout(f, new[] { new Control[] { new Label { Text = "Платформа 1С" }, plat }, new Control[] { new Label { Text = "При выходе из программы" }, exit } }, "Сохранить", 190);
+                int x = 14;
+                foreach (var b in new[] { new[] { "Журнал", Core.Log }, new[] { "Папка программы", Core.Home }, new[] { "Папка списка 1С", Path.GetDirectoryName(Core.V8i) } })
+                {
+                    string target = b[1]; bool log = b[0] == "Журнал";
+                    var bt = new Button { Text = b[0], Left = x, Top = 100, Width = 150, Height = 28 };
+                    bt.Click += (s, e) => { try { if (log) Process.Start("notepad.exe", "\"" + target + "\""); else Process.Start("explorer.exe", "\"" + target + "\""); } catch (Exception ex) { MessageBox.Show(f, ex.Message); } };
+                    f.Controls.Add(bt); x += 162;
+                }
+                if (f.ShowDialog(owner) != DialogResult.OK) return false;
+                Opcii.Platform = plat.SelectedIndex <= 0 ? "" : platforms[plat.SelectedIndex - 1];
+                Opcii.OnExit = new[] { "ask", "stop", "keep" }[exit.SelectedIndex];
+                Opcii.Save(); return true;
             }
         }
     }
 
+    // Настройки программы: nastrojka.txt в папке программы.
+    static class Opcii
+    {
+        static string F { get { return Path.Combine(Core.Home, "nastrojka.txt"); } }
+        public static string Platform = "", OnExit = "ask";
+        public static void Load()
+        {
+            try
+            {
+                if (!File.Exists(F)) return;
+                foreach (var l in File.ReadAllLines(F, Encoding.UTF8))
+                {
+                    int i = l.IndexOf('='); if (i < 0) continue;
+                    string k = l.Substring(0, i).Trim().TrimStart('﻿'), v = l.Substring(i + 1).Trim();
+                    if (k == "platforma") Platform = v; else if (k == "vyhod") OnExit = v;
+                }
+            }
+            catch { }
+        }
+        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit }, new UTF8Encoding(true)); }
+    }
+
     // ---------- главное окно ----------
+    // Активная ссылка на открытый проект GitHub: щелчок открывает браузер.
+    static class Ssylka
+    {
+        public const string Url = "https://github.com/89040617240mm21-a11y/dev-zapusk-1c";
+        public static LinkLabel Make(int left, int top, int width)
+        {
+            const string pre = "Исходники и новые версии: ";
+            var l = new LinkLabel { Left = left, Top = top, Width = width, Height = 18, Text = pre + Url.Replace("https://", "") };
+            l.LinkArea = new LinkArea(pre.Length, l.Text.Length - pre.Length);
+            l.LinkColor = Color.FromArgb(110, 60, 170); l.ActiveLinkColor = Color.FromArgb(150, 90, 210);
+            l.LinkClicked += (s, e) => { try { Process.Start(Url); l.LinkVisited = true; } catch (Exception ex) { MessageBox.Show("Не открылся браузер: " + ex.Message + "\r\nАдрес: " + Url); } };
+            return l;
+        }
+    }
+
     class Glavnoe : Form
     {
         ListView list = new ListView();
         Label conn = new Label(), status = new Label(), warn = new Label();
-        ComboBox plat = new ComboBox();
+        DateTime stamp;
         List<Baza> bases = new List<Baza>();
         List<string> platforms = Core.Platforms();
-        Button bEnt, bDes, bPub, bStop;
+        Button bEnt, bDes, bPub, bStop, bEdit, bDel;
         bool busy;
 
         public Glavnoe()
         {
             Text = "Запуск 1С разработчика";
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(660, 520);
-            MinimumSize = new Size(580, 470);
+            ClientSize = new Size(660, 540);
+            MinimumSize = new Size(580, 490);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -535,40 +755,63 @@ namespace DevZapusk
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             warn.Text = "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через эту программу запрещён лицензией 1С.";
 
+            // Кнопки как в окне запуска 1С, ниже - свои: публикация и остановка сервера.
             int x = 450, w = 194;
             bEnt = Btn("1С:Предприятие", x, 32, w, (s, e) => Go(false)); bEnt.Font = new Font(Font, FontStyle.Bold);
             bDes = Btn("Конфигуратор", x, 66, w, (s, e) => Go(true));
-            bPub = Btn("Публикация...", x, 114, w, (s, e) => Pub());
-            bStop = Btn("Остановить сервер", x, 148, w, (s, e) => StopSel());
-            Btn("Добавить файловую...", x, 196, w, (s, e) => Add());
-            Btn("Добавить SQL-базу...", x, 230, w, (s, e) => AddSql());
-            Btn("Обновить список", x, 264, w, (s, e) => Reload());
-            var lp = new Label { Text = "Платформа 1С:", Left = x, Top = 308, Width = w, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            plat.Left = x; plat.Top = 328; plat.Width = w; plat.DropDownStyle = ComboBoxStyle.DropDownList; plat.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            plat.Items.Add("Авто (как в списке 1С)");
-            foreach (var p in platforms) plat.Items.Add(Core.Title(p));
-            plat.SelectedIndex = 0;
-            Btn("Журнал", x, 366, w, (s, e) => { if (File.Exists(Core.Log)) Process.Start("notepad.exe", "\"" + Core.Log + "\""); });
+            Znachok(bEnt, "1cv8c.exe"); Znachok(bDes, "1cv8.exe");
+            var bAdd = Btn("Добавить...", x, 114, w, null);
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Файловую базу...", null, (s, e) => Add());
+            menu.Items.Add("SQL-базу (нужна лицензия разработчика)...", null, (s, e) => AddSql());
+            bAdd.Click += (s, e) => menu.Show(bAdd, new Point(0, bAdd.Height));
+            bEdit = Btn("Изменить...", x, 148, w, (s, e) => Edit());
+            bDel = Btn("Удалить", x, 182, w, (s, e) => Del());
+            Btn("Настройка...", x, 230, w, (s, e) => { if (Dlg.Nastrojka(this, platforms)) Status("Настройка сохранена."); });
+            var link = new LinkLabel { Text = "Перейти по ссылке", Left = x, Top = 268, Width = w, Height = 20, TextAlign = ContentAlignment.MiddleCenter, Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                LinkColor = Color.Black, ActiveLinkColor = Color.FromArgb(110, 60, 170) };
+            link.LinkClicked += (s, e) => GoLink();
+            bPub = Btn("Публикация...", x, 306, w, (s, e) => Pub());
+            bStop = Btn("Остановить сервер", x, 340, w, (s, e) => StopSel());
             var bx = Btn("Выход", x, 476, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            Controls.AddRange(new Control[] { cap, list, conn, status, warn, lp, plat });
+            var git = Ssylka.Make(16, 514, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            Controls.AddRange(new Control[] { cap, list, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
-            t.Tick += (s, e) => { if (!busy) RefreshState(); };
+            t.Tick += (s, e) => { if (busy) return; if (Core.ListStamp() != stamp) Reload(); else RefreshState(); };
             t.Start();
+            KeyPreview = true;
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.F5) Reload(); else if (e.KeyCode == Keys.Delete && list.Focused) Del(); else if (e.KeyCode == Keys.Enter && list.Focused) Go(false); };
             FormClosing += OnClosing;
         }
 
         Button Btn(string text, int x, int y, int w, EventHandler h)
         {
             var b = new Button { Text = text, Left = x, Top = y, Width = w, Height = 28, Anchor = AnchorStyles.Top | AnchorStyles.Right, FlatStyle = FlatStyle.System };
-            b.Click += h; Controls.Add(b); return b;
+            if (h != null) b.Click += h;
+            Controls.Add(b); return b;
+        }
+
+        // Значок из exe платформы 1С на кнопке, как в окне запуска 1С.
+        void Znachok(Button b, string exe)
+        {
+            try
+            {
+                if (platforms.Count == 0) return;
+                var f = Path.Combine(platforms[0], "bin", exe);
+                using (var ic = Icon.ExtractAssociatedIcon(f)) b.Image = new Bitmap(ic.ToBitmap(), 16, 16);
+                b.FlatStyle = FlatStyle.Standard; b.ImageAlign = ContentAlignment.MiddleLeft; b.TextImageRelation = TextImageRelation.ImageBeforeText;
+                b.Padding = new Padding(8, 0, 8, 0);
+            }
+            catch { }
         }
 
         void Reload()
         {
             string keep = Sel() != null ? Sel().Name : null;
+            stamp = Core.ListStamp();
             bases = Core.ReadBases();
             list.Items.Clear();
             foreach (var b in bases) list.Items.Add(new ListViewItem(new[] { b.Name, "" }));
@@ -588,7 +831,7 @@ namespace DevZapusk
 
         Baza Sel() { return list.SelectedIndices.Count > 0 && list.SelectedIndices[0] < bases.Count ? bases[list.SelectedIndices[0]] : null; }
         void ShowSel() { var b = Sel(); conn.Text = b == null ? "" : b.Connect; }
-        string Forced() { return plat.SelectedIndex <= 0 ? null : platforms[plat.SelectedIndex - 1]; }
+        string Forced() { return platforms.Contains(Opcii.Platform) ? Opcii.Platform : null; }
         void Status(string s) { if (InvokeRequired) BeginInvoke(new Action(() => status.Text = s)); else status.Text = s; }
         void Lock(bool on) { busy = on; bEnt.Enabled = bDes.Enabled = bPub.Enabled = bStop.Enabled = !on; UseWaitCursor = on; }
         void Err(Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -664,16 +907,56 @@ namespace DevZapusk
 
         void AddSql()
         {
-            var b = Dlg.SqlBase(this);
+            var b = Dlg.SqlBase(this, platforms);
             if (b == null) return;
             Core.AddSqlBase(b);
             Reload();
         }
 
+        void Edit()
+        {
+            var b = Sel(); if (b == null) return;
+            if (Core.IsRunning(b)) { MessageBox.Show(this, "Сервер базы «" + b.Name + "» работает. Сначала остановите его, потом меняйте настройки базы.", Text); return; }
+            var nw = Dlg.EditBase(this, b, platforms);
+            if (nw == null) return;
+            try { Core.SaveBase(b, nw); Status("Изменено: " + nw.Name + ". Копия прежнего списка сохранена рядом с ним."); } catch (Exception ex) { Err(ex); }
+            Reload();
+            int i = bases.FindIndex(x => x.Name == nw.Name); if (i >= 0) { list.SelectedIndices.Clear(); list.Items[i].Selected = true; }
+        }
+
+        void Del()
+        {
+            var b = Sel(); if (b == null) return;
+            if (Core.IsRunning(b)) { MessageBox.Show(this, "Сервер базы «" + b.Name + "» работает. Сначала остановите его.", Text); return; }
+            if (MessageBox.Show(this, "Удалить «" + b.Name + "» из списка?\r\n\r\nСама база и её файлы останутся на диске. Копия списка сохранится рядом с ним, вернуть можно из неё.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            try { Core.SaveBase(b, null); Status("«" + b.Name + "» убрана из списка. Файлы базы не тронуты."); } catch (Exception ex) { Err(ex); }
+            Reload();
+        }
+
+        // Навигационная ссылка 1С: e1cib/... или e1c://filev/<папка>#e1cib/... (в 1С: «Получить ссылку», Shift+F11).
+        void GoLink()
+        {
+            string s = Dlg.Ask(this, "Перейти по ссылке", "Навигационная ссылка 1С (в 1С: «Получить ссылку», Shift+F11). Откроется в веб-клиенте:");
+            if (string.IsNullOrEmpty(s)) return;
+            var b = Sel();
+            var m = Regex.Match(s, @"^e1c://filev?/([^#]+)#", RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                string path = Uri.UnescapeDataString(m.Groups[1].Value).Replace('/', '\\').TrimEnd('\\');
+                int i = bases.FindIndex(x => x.FilePath != null && string.Equals(x.FilePath.TrimEnd('\\'), path, StringComparison.OrdinalIgnoreCase));
+                if (i >= 0) { b = bases[i]; list.SelectedIndices.Clear(); list.Items[i].Selected = true; }
+            }
+            string nav = s.Contains("#") ? s.Substring(s.IndexOf('#') + 1) : s;
+            if (!nav.StartsWith("e1cib/", StringComparison.OrdinalIgnoreCase)) { MessageBox.Show(this, "Ссылка должна начинаться с e1cib/ или e1c://.", Text); return; }
+            if (b == null) { MessageBox.Show(this, "Выберите базу в списке.", Text); return; }
+            Run(b, (p, pl) => Core.RunClient(b, pl, p, false, nav));
+        }
+
         void OnClosing(object s, FormClosingEventArgs e)
         {
             var run = bases.Where(Core.IsRunning).ToList();
-            if (run.Count == 0) return;
+            if (run.Count == 0 || Opcii.OnExit == "keep") return;
+            if (Opcii.OnExit == "stop") { UseWaitCursor = true; foreach (var b in run) Core.StopServer(b); return; }
             var r = MessageBox.Show(this, "Работают серверы баз: " + string.Join(", ", run.Select(b => b.Name)) + ".\r\n\r\nОстановить их?\r\nДа - остановить (сеансы закроются), Нет - оставить работать.", Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) { e.Cancel = true; return; }
             if (r == DialogResult.Yes) { UseWaitCursor = true; foreach (var b in run) Core.StopServer(b); }
@@ -742,6 +1025,7 @@ namespace DevZapusk
         static int Main(string[] args)
         {
             Directory.CreateDirectory(Core.Home);
+            Opcii.Load();
             if (args.Length > 0 && args[0].StartsWith("--"))
             {
                 if (!File.Exists(Soglasie.Flag)) { File.WriteAllText(Path.Combine(Core.Home, "otvet.txt"), "Сначала откройте программу и примите условия (только для разработки).", new UTF8Encoding(true)); return 4; }
