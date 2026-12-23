@@ -26,7 +26,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.7"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.9"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -744,6 +744,18 @@ namespace DevZapusk
         public const string Razrab = "https://developer.1c.ru/applications/Console?state=downloadplatform";
         public const string Obnov = "https://helpme1s.ru/obnovlyator-1s-gruppovoe-paketnoe-obnovlenie-vsex-baz-za-odin-raz";
         public const string Bekap = "https://helpme1s.ru/bekuper-1s-rezervnye-kopii-buxgalterii";
+        public const string Tel = "+7-904-061-7240";
+        public const string Agent = Url + "agent.html";
+        public const string Server = Url + "server.html";
+        public const string WhatsApp = "https://wa.me/79040617240";
+        public const string Telegram = "https://t.me/Mixail_1C";
+        // У MAX нет ссылки на чат по номеру телефона, поэтому копируем номер.
+        public static void Max(IWin32Window w)
+        {
+            string n = Tel.Replace("-", "");
+            try { Clipboard.SetText(n); MessageBox.Show(w, "Номер " + n + " скопирован.\r\nОткройте MAX и вставьте номер в поиск.", "Написать в MAX"); }
+            catch { MessageBox.Show(w, "Наш номер в MAX: " + n, "Написать в MAX"); }
+        }
         public const string Kupit = "https://market.yandex.ru/category/programmy-1s";
         public static bool Otkryt(string url)
         {
@@ -783,7 +795,7 @@ namespace DevZapusk
 
             var cap = new Label { Text = "Информационные базы", Left = 13, Top = 10, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
             // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
-            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 518, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 406, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
             list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
@@ -815,48 +827,67 @@ namespace DevZapusk
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             warn.Text = "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через эту программу запрещён лицензией 1С.";
 
+            // Реклама ИИ-агента и контакты, под списком баз.
+            var rek = new Panel { Left = 16, Top = 446, Width = 420, Height = 104, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            var fiol = Color.FromArgb(110, 60, 170);
+            rek.Controls.Add(new Label { Text = "ИИ-агент для 1С", Left = 8, Top = 7, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
+            rek.Controls.Add(new Label { Text = "Вносит документы по фото, ищет ошибки, сверяет налоги, присылает отчёты по деньгам и долгам.", Left = 10, Top = 32, Width = 292, Height = 34 });
+            var bAg = new Button { Text = "Подробнее", Left = 312, Top = 32, Width = 98, Height = 28, FlatStyle = FlatStyle.System, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            bAg.Click += (s, e) => Ssylka.Otkryt(Ssylka.Agent); rek.Controls.Add(bAg);
+            var tel = new Label { Text = "Все вопросы: " + Ssylka.Tel, Left = 10, Top = 76, AutoSize = true, Font = new Font(Font, FontStyle.Bold) }; rek.Controls.Add(tel);
+            int lx = 214;
+            foreach (var k in new[] { "WhatsApp", "MAX", "Телеграм" })
+            {
+                string kan = k;
+                var l = new LinkLabel { Text = k, Left = lx, Top = 76, AutoSize = true, LinkColor = fiol, ActiveLinkColor = Color.FromArgb(150, 90, 210) };
+                l.LinkClicked += (s, e) => { if (kan == "MAX") Ssylka.Max(this); else Ssylka.Otkryt(kan == "WhatsApp" ? Ssylka.WhatsApp : Ssylka.Telegram); };
+                rek.Controls.Add(l); lx += k == "MAX" ? 44 : 72;
+            }
+
             // Кнопки как в окне запуска 1С, ниже - свои: публикация и остановка сервера.
             int x = 450, w = 194;
             bEnt = Btn("1С:Предприятие", x, 32, w, (s, e) => Go(false)); bEnt.Font = new Font(Font, FontStyle.Bold);
-            bDes = Btn("Конфигуратор", x, 66, w, (s, e) => Go(true));
+            bDes = Btn("Конфигуратор", x, 64, w, (s, e) => Go(true));
             Znachok(bEnt, "1cv8c.exe"); Znachok(bDes, "1cv8.exe");
-            var bAdd = Btn("Добавить...", x, 114, w, null);
+            var bAdd = Btn("Добавить...", x, 104, w, null);
             var menu = new ContextMenuStrip();
             menu.Items.Add("Файловую базу...", null, (s, e) => Add());
             menu.Items.Add("SQL-базу (нужна лицензия разработчика)...", null, (s, e) => AddSql());
             bAdd.Click += (s, e) => menu.Show(bAdd, new Point(0, bAdd.Height));
-            bEdit = Btn("Изменить...", x, 148, w, (s, e) => Edit());
-            bDel = Btn("Удалить", x, 182, w, (s, e) => Del());
-            Btn("Настройка...", x, 230, w, (s, e) => { if (Dlg.Nastrojka(this, platforms)) Status("Настройка сохранена."); });
-            var link = new LinkLabel { Text = "Перейти по ссылке", Left = x, Top = 268, Width = w, Height = 20, TextAlign = ContentAlignment.MiddleCenter, Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            bEdit = Btn("Изменить...", x, 136, w, (s, e) => Edit());
+            bDel = Btn("Удалить", x, 168, w, (s, e) => Del());
+            Btn("Настройка...", x, 208, w, (s, e) => { if (Dlg.Nastrojka(this, platforms)) Status("Настройка сохранена."); });
+            var link = new LinkLabel { Text = "Перейти по ссылке", Left = x, Top = 243, Width = w, Height = 20, TextAlign = ContentAlignment.MiddleCenter, Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 LinkColor = Color.Black, ActiveLinkColor = Color.FromArgb(110, 60, 170) };
             link.LinkClicked += (s, e) => GoLink();
-            bPub = Btn("Публикация...", x, 306, w, (s, e) => Pub());
-            bStop = Btn("Остановить сервер", x, 340, w, (s, e) => StopSel());
+            bPub = Btn("Публикация...", x, 270, w, (s, e) => Pub());
+            bStop = Btn("Остановить сервер", x, 302, w, (s, e) => StopSel());
             // Чем открывать базы: релиз и разрядность платформы. По умолчанию - как записано у базы.
-            var lp = new Label { Text = "Платформа 1С", Left = x - 3, Top = 375, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var lp = new Label { Text = "Платформа 1С", Left = x - 3, Top = 335, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             foreach (var c in new[] { cbRel, cbBit }) { c.DropDownStyle = ComboBoxStyle.DropDownList; c.Left = x; c.Width = w; c.Anchor = AnchorStyles.Top | AnchorStyles.Right; }
-            cbRel.Top = 402; cbBit.Top = 433;
+            cbRel.Top = 361; cbBit.Top = 391;
             cbBit.Items.AddRange(new object[] { "Разрядность: как у базы", "64 бита", "32 бита" });
             cbBit.SelectedIndex = Opcii.Bit == "64" ? 1 : Opcii.Bit == "32" ? 2 : 0;
             Relizy();
             cbBit.SelectedIndexChanged += (s, e) => { Opcii.Bit = new[] { "", "64", "32" }[cbBit.SelectedIndex]; Relizy(); Vybor(); };
             cbRel.SelectedIndexChanged += (s, e) => { if (zapoln) return; Opcii.Platform = cbRel.SelectedIndex <= 0 ? "" : (string)cbRel.SelectedItem; Vybor(); };
             var tip = new ToolTip();
-            var br = Btn("Скачать 1С для разработчиков", x, 468, w, (s, e) => Ssylka.Otkryt(Ssylka.Razrab));
+            var br = Btn("Скачать 1С для разработчиков", x, 426, w, (s, e) => Ssylka.Otkryt(Ssylka.Razrab));
             tip.SetToolTip(br, "Скачать 1С для разработчиков. Нужен вход на developer.1c.ru.\r\n" + Ssylka.Razrab);
-            var bs = Btn("Скачать 1С", x, 502, 94, (s, e) => Ssylka.Otkryt(Ssylka.Skachat));
-            var bk = Btn("Купить 1С", x + 100, 502, 94, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
+            var bs = Btn("Скачать 1С", x, 458, 94, (s, e) => Ssylka.Otkryt(Ssylka.Skachat));
+            var bk = Btn("Купить 1С", x + 100, 458, 94, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
             tip.SetToolTip(bs, "Сайт 1С с релизами. Нужен логин портала 1С.\r\n" + Ssylka.Skachat);
             tip.SetToolTip(bk, "Программы 1С на Яндекс Маркете.\r\n" + Ssylka.Kupit);
-            var bo = Btn("Скачать Обновлятор 1С", x, 536, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
+            var bo = Btn("Скачать Обновлятор 1С", x, 490, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
             tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);
-            var bb = Btn("Скачать Бэкапер 1С", x, 570, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
+            var bb = Btn("Скачать Бэкапер 1С", x, 522, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
             tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
+            var bsr = Btn("Арендовать сервер Германия", x, 562, w, (s, e) => Ssylka.Otkryt(Ssylka.Server));
+            tip.SetToolTip(bsr, "Серверы в Германии от 119 руб. в месяц: тарифы и заказ.\r\n" + Ssylka.Server);
             var bx = Btn("Выход", x, 614, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             var git = Ssylka.Make(16, 652, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, conn, status, warn, link, git });
+            Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, rek, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
