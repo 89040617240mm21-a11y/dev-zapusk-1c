@@ -33,7 +33,7 @@ namespace DevZapusk
     {
         public List<string> Kolonki = new List<string>();
         public List<List<string>> Stroki = new List<List<string>>();
-        public bool Obrezana;
+        public bool Obrezana; public string Itogi = "";
         public string Tekst(int predel)
         {
             var sb = new StringBuilder(string.Join("\t", Kolonki)).Append('\n');
@@ -212,7 +212,7 @@ namespace DevZapusk
     {
         static readonly string[][] Vidy = { new[] { "Catalog_", "Справочник." }, new[] { "Document_", "Документ." }, new[] { "AccumulationRegister_", "РегистрНакопления." }, new[] { "AccountingRegister_", "РегистрБухгалтерии." },
             new[] { "InformationRegister_", "РегистрСведений." }, new[] { "ChartOfAccounts_", "ПланСчетов." }, new[] { "ChartOfCharacteristicTypes_", "ПланВидовХарактеристик." } };
-        readonly string koren, vhod; readonly Dictionary<string, List<string>> tipy = new Dictionary<string, List<string>>(); readonly Dictionary<string, string> nabory = new Dictionary<string, string>();
+        readonly string koren, vhod; readonly Dictionary<string, List<string>> tipy = new Dictionary<string, List<string>>(); readonly Dictionary<string, string> nabory = new Dictionary<string, string>(), svyaz = new Dictionary<string, string>(), konec = new Dictionary<string, string>(), imena = new Dictionary<string, string>();
         public string Yazyk { get { return "odata"; } }
         public void Dispose() { }
         public static string Koren(string a)
@@ -227,13 +227,15 @@ namespace DevZapusk
             koren = Koren(adres); vhod = user == "" ? null : "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(user + ":" + parol));
             using (var rs = Vzyat("$metadata", "application/xml", 180)) using (var x = XmlReader.Create(rs.GetResponseStream(), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
             {
-                List<string> t = null;
+                List<string> t = null; string kto = "", assoc = "";
                 while (x.Read())
                 {
                     if (x.NodeType != XmlNodeType.Element) continue;
-                    if (x.LocalName == "EntityType" || x.LocalName == "ComplexType") tipy[x.GetAttribute("Name")] = t = new List<string>();
+                    if (x.LocalName == "EntityType" || x.LocalName == "ComplexType") { kto = x.GetAttribute("Name"); tipy[kto] = t = new List<string>(); }
+                    else if (x.LocalName == "Association") { t = null; assoc = x.GetAttribute("Name"); }
+                    else if (x.LocalName == "End" && x.GetAttribute("Role") == "End" && x.GetAttribute("Type") != null) konec[assoc] = x.GetAttribute("Type").Replace("StandardODATA.", "");
                     else if (x.LocalName == "Property" && t != null) t.Add(x.GetAttribute("Name") + " (" + (x.GetAttribute("Type") ?? "").Replace("Edm.", "").Replace("StandardODATA.", "") + ")");
-                    else if (x.LocalName == "NavigationProperty" && t != null) t.Add(x.GetAttribute("Name") + " (связь, для $expand)");
+                    else if (x.LocalName == "NavigationProperty" && t != null) { svyaz[kto + "/" + x.GetAttribute("Name")] = (x.GetAttribute("Relationship") ?? "").Replace("StandardODATA.", ""); t.Add(x.GetAttribute("Name") + " (связь, для $expand)"); }
                     else if (x.LocalName == "EntitySet") { t = null; nabory[x.GetAttribute("Name")] = (x.GetAttribute("EntityType") ?? "").Replace("StandardODATA.", ""); }
                 }
             }
@@ -265,27 +267,62 @@ namespace DevZapusk
                 sb.Append("НАБОР " + a + ": "); List<string> p; if (tipy.TryGetValue(t, out p)) sb.AppendLine(string.Join("; ", p));
                 foreach (var d in new[] { "_RowType", "_RecordType", "_Balance", "_Turnover", "_BalanceAndTurnover" }) if (tipy.TryGetValue(t + d, out p)) sb.AppendLine("  " + a + (d[1] == 'R' ? " строки" : "/" + (d == "_Balance" ? "Balance" : d == "_Turnover" ? "Turnovers" : "BalanceAndTurnovers")) + ": " + string.Join("; ", p));
                 foreach (var tc in tipy.Keys.Where(k => k.StartsWith(t + "_") && k.EndsWith("_RowType")).Take(8)) sb.AppendLine("  табличная часть " + tc.Substring(t.Length + 1).Replace("_RowType", "") + ": " + string.Join("; ", tipy[tc]));
+                if (a.StartsWith("AccountingRegister_")) sb.AppendLine(Scheta(a.Substring(19)));
             }
             return sb.Length > 20000 ? sb.ToString(0, 20000) : sb.ToString();
         }
+        // Счёт в OData ищут только по внутреннему коду, поэтому даём ИИ соответствие «номер = код».
+        string Scheta(string imya)
+        {
+            string n = "ChartOfAccounts_" + imya; if (!nabory.ContainsKey(n)) return "  Коды счетов неизвестны: план счетов не включён в состав OData."; var sb = new StringBuilder("  СЧЕТА (номер = Account_Key):");
+            foreach (var x in Stroki(n + "?$select=Ref_Key,Code&$top=1000&$format=json;odata=nometadata")) { string k = Js.Str(x, "Code").Trim(), g = Js.Str(x, "Ref_Key"); imena[g] = "счёт " + k; if (Regex.IsMatch(k, @"^(41|43|44|50|51|52|55|57|58|60|62|66|67|68|69|70|71|73|75|76|90|91)(\.|$)")) sb.Append(" " + k + "=" + g); }
+            return sb.ToString();
+        }
+        List<Dictionary<string, object>> Stroki(string put)
+        {
+            object v; Dictionary<string, object> d; using (var rs = Vzyat(Uri.EscapeUriString(put), "application/json", 180)) using (var r = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) d = Js.Iz(r.ReadToEnd());
+            return d.TryGetValue("value", out v) && v is IEnumerable && !(v is string) ? ((IEnumerable)v).OfType<Dictionary<string, object>>().ToList() : new List<Dictionary<string, object>>();
+        }
+        const int Vsego = 5000; const string Pusto = "00000000-0000-0000-0000-000000000000";
         public Tablica Zapros(string q)
         {
             string imya = Regex.Match(q, @"^[\w]+").Value;
             if (!nabory.ContainsKey(imya) || q.Contains("://") || q.Contains("..") || q.Contains("#")) throw new Exception("Набор «" + imya + "» в OData не найден.");
-            q = Regex.Replace(q, @"[?&]\$format=[^&]*", m => m.Value[0] == '?' ? "?" : "");
-            q += (q.Contains("?") ? "&" : "?") + "$format=json;odata=nometadata"; if (!q.Contains("$top=") && !q.Contains("(")) q += "&$top=" + IstochnikCom.Predel;
-            Dictionary<string, object> d;
-            using (var rs = Vzyat(Uri.EscapeUriString(q), "application/json", 180)) using (var r = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) d = Js.Iz(r.ReadToEnd());
-            var tb = new Tablica(); object v; if (!d.TryGetValue("value", out v) || !(v is IEnumerable)) return tb;
-            foreach (var x in ((IEnumerable)v).OfType<Dictionary<string, object>>())
+            q = Regex.Replace(q, @"([?&])\$format=[^&]*(&|$)", m => m.Groups[2].Value == "" ? "" : m.Groups[1].Value);
+            // OData не складывает: берём больше строк, чем показываем, и итог считаем сами
+            q = Regex.Replace(q, @"([?&]\$top=)" + IstochnikCom.Predel + @"\b", "${1}" + Vsego); if (!q.Contains("$top=") && !Regex.IsMatch(q, @"^\w+\(guid")) q += (q.Contains("?") ? "&" : "?") + "$top=" + Vsego;
+            var l = Stroki(q + (q.Contains("?") ? "&" : "?") + "$format=json;odata=nometadata"); var tb = new Tablica(); var sum = new Dictionary<string, decimal>(); var pl = new List<Dictionary<string, string>>(); string tip = nabory[imya];
+            foreach (var x in l)
             {
-                if (tb.Stroki.Count >= IstochnikCom.Predel) { tb.Obrezana = true; break; }
-                var pl = new Dictionary<string, string>(); Plosko("", x, pl);
-                foreach (var k in pl.Keys) if (!tb.Kolonki.Contains(k)) tb.Kolonki.Add(k);
-                tb.Stroki.Add(tb.Kolonki.Select(k => pl.ContainsKey(k) ? pl[k] : "").ToList());
+                foreach (var k in x) if (k.Value is decimal || k.Value is double || k.Value is int || k.Value is long) { decimal s; sum.TryGetValue(k.Key, out s); try { sum[k.Key] = s + Convert.ToDecimal(k.Value); } catch (OverflowException) { } }
+                foreach (var k in x.Keys.Where(k => k.EndsWith("_Type")).ToList()) { string g = Js.Str(x, k.Substring(0, k.Length - 5)), ti = Js.Str(x, k).Replace("StandardODATA.", ""); if (g.Length == 36) chej[g] = ti; }
+                var p = new Dictionary<string, string>(); Plosko("", x, p); pl.Add(p);
             }
-            foreach (var s in tb.Stroki) while (s.Count < tb.Kolonki.Count) s.Add("");
-            return tb;
+            string gl = sum.Keys.FirstOrDefault(k => k.Contains("Balance")) ?? sum.Keys.FirstOrDefault(k => k.Contains("Turnover")); if (gl != null && !q.Contains("$orderby")) pl = pl.OrderByDescending(p => { decimal d; return p.ContainsKey(gl) && decimal.TryParse(p[gl], out d) ? Math.Abs(d) : 0; }).ToList();
+            if (l.Count > 1) tb.Itogi = string.Join("; ", sum.Where(k => !Regex.IsMatch(k.Key, "Period|Number|LineNumber|Код|Год")).Select(k => k.Key + " = " + k.Value.ToString("#,##0.00"))); if (l.Count >= Vsego) tb.Itogi += " (не все строки: взяты первые " + Vsego + ")"; else if (l.Count > IstochnikCom.Predel) tb.Itogi += " (по всем " + l.Count + " строкам, показаны первые " + IstochnikCom.Predel + ")";
+            tb.Obrezana = pl.Count > IstochnikCom.Predel; pl = pl.Take(IstochnikCom.Predel).ToList(); foreach (var p in pl) foreach (var k in p.Keys) if (!tb.Kolonki.Contains(k)) tb.Kolonki.Add(k);
+            try { Nazvat(tip, tb.Kolonki, pl); } catch (Exception ex) { Core.Zhurnal("OData, имена: " + ex.Message); }
+            tb.Stroki = pl.Select(p => tb.Kolonki.Select(k => { string v = p.ContainsKey(k) ? p[k] : "", n; return v == Pusto ? "" : v.Length == 36 && imena.TryGetValue(v, out n) ? n : v; }).ToList()).ToList();
+            if (tb.Kolonki.Count > 1) { int i = tb.Kolonki.IndexOf("Ref_Key"); if (i >= 0) { tb.Kolonki.RemoveAt(i); foreach (var s in tb.Stroki) s.RemoveAt(i); } } return tb;
+        }
+        // Внутренние коды меняем на имена: тип берём из описания связи, а у субконто - из поля _Type.
+        readonly Dictionary<string, string> chej = new Dictionary<string, string>();
+        void Nazvat(string tip, List<string> kol, List<Dictionary<string, string>> pl)
+        {
+            var nado = new Dictionary<string, HashSet<string>>(); var zapas = new[] { "Catalog_Контрагенты", "Catalog_БанковскиеСчета", "Catalog_ДоговорыКонтрагентов", "Catalog_Номенклатура", "Catalog_Организации" }.Where(nabory.ContainsKey).ToList(); var nety = new HashSet<string>();
+            foreach (var k in kol) foreach (var p in pl)
+                {
+                    string g = p.ContainsKey(k) ? p[k] : "", s, na = null; Guid gg; if (g.Length != 36 || g == Pusto || k == "Ref_Key" || imena.ContainsKey(g) || !Guid.TryParse(g, out gg)) continue;
+                    if (!chej.TryGetValue(g, out na)) { string pole = k.EndsWith("_Key") ? k.Substring(0, k.Length - 4) : k; foreach (var v in new[] { tip, tip + "_Balance", tip + "_Turnover", tip + "_BalanceAndTurnover", tip + "_RecordType" }) if (svyaz.TryGetValue(v + "/" + pole, out s) && konec.TryGetValue(s, out na)) break; if (na == null && nabory.ContainsKey("Catalog_" + pole)) na = "Catalog_" + pole; }
+                    if (na == null || !nabory.ContainsKey(na)) { nety.Add(g); continue; } if (!nado.ContainsKey(na)) nado[na] = new HashSet<string>(); nado[na].Add(g);
+                }
+            foreach (var n in nado) Uznat(n.Key, n.Value.ToList()); foreach (var n in zapas) { var o = nety.Where(g => !imena.ContainsKey(g)).ToList(); if (o.Count > 0) Uznat(n, o); }
+        }
+        void Uznat(string nabor, List<string> g)
+        {
+            List<string> p; if (!tipy.TryGetValue(nabory[nabor], out p)) return; bool opis = p.Any(x => x.StartsWith("Description ")), nom = p.Any(x => x.StartsWith("Number ")); if (!opis && !nom) return;
+            for (int i = 0; i < g.Count; i += 25) foreach (var x in Stroki(nabor + "?$select=Ref_Key," + (opis ? "Description" : "Number,Date") + "&$filter=" + string.Join(" or ", g.Skip(i).Take(25).Select(k => "Ref_Key eq guid'" + k + "'")) + "&$format=json;odata=nometadata"))
+                imena[Js.Str(x, "Ref_Key")] = opis ? Js.Str(x, "Description") : Js.Str(x, "Number") + " от " + Js.Str(x, "Date").Split('T')[0];
         }
         static void Plosko(string pre, Dictionary<string, object> x, Dictionary<string, string> o)
         {

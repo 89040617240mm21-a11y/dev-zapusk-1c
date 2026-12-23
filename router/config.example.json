@@ -1,6 +1,84 @@
-{"port": 18701, "imya": "moj-router", "rub_v_den": 25, "kurs": 100, "s_adresa": 120, "rub_s_adresa": 5,
+{
+ "port": 18701,
+ "imya": "moj-router",
+ "rub_v_den": 25,
+ "kurs": 100,
+ "s_adresa": 120,
+ "rub_s_adresa": 5,
  "navyki": "https://raw.githubusercontent.com/89040617240mm21-a11y/ibsrv-zapusk-1c/navyki/",
  "postavshchiki": [
-  {"imya": "DeepSeek Flash", "url": "https://api.deepseek.com/chat/completions", "model": "deepseek-flash", "klyuch": "/opt/ii/deepseek.key", "klyuch_vid": "sk-\\w+", "v_den": 5000,
-   "cena": {"vhod": 0.30, "kesh": 0.006, "vyhod": 1.20}, "dop": {"thinking": {"type": "disabled"}}, "agent": true, "agent_dop": {"reasoning_effort": "low"}}
- ]}
+  {
+   "imya": "DeepSeek Flash",
+   "url": "https://api.deepseek.com/chat/completions",
+   "model": "deepseek-flash",
+   "klyuch": "/opt/ii/deepseek.key",
+   "klyuch_vid": "sk-\\w+",
+   "v_den": 5000,
+   "cena": {
+    "vhod": 0.3,
+    "kesh": 0.006,
+    "vyhod": 1.2
+   },
+   "agent": true,
+   "agent_dop": {
+    "reasoning_effort": "low"
+   },
+   "vid": "DeepSeek V4.1 Flash",
+   "okno": 1000000,
+   "kartinki": true,
+   "usiliya": [
+    "net",
+    "low",
+    "high"
+   ],
+   "pik": [
+    [
+     1,
+     4
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  },
+  {
+   "imya": "DeepSeek Pro",
+   "url": "https://api.deepseek.com/chat/completions",
+   "model": "deepseek-v4-pro",
+   "klyuch": "/opt/ii/deepseek.key",
+   "klyuch_vid": "sk-\\w+",
+   "v_den": 5000,
+   "cena": {
+    "vhod": 1.32,
+    "kesh": 0.044,
+    "vyhod": 3.96
+   },
+   "agent": false,
+   "vid": "DeepSeek V4 Pro",
+   "okno": 1000000,
+   "kartinki": false,
+   "usiliya": [
+    "net",
+    "low",
+    "high"
+   ],
+   "pik": [
+    [
+     1,
+     4
+    ],
+    [
+     6,
+     10
+    ]
+   ]
+  }
+ ],
+ "kontekst": 64000,
+ "shturm": [
+  "",
+  "",
+  "DeepSeek Pro"
+ ]
+}
