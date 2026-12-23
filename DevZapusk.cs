@@ -26,11 +26,11 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.2"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.4"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
-        public string Name = "", Connect = "", Id = "", Version = "", App = "", AddParams = "";
+        public string Name = "", Connect = "", Id = "", Version = "", App = "", AddParams = "", Arch = "";   // Arch - AppArch из списка 1С: x86, x86_64, x86_prt, x86_64_prt
         // SQL-база (своя запись программы, не из списка 1С)
         public string Dbms = "", DbServer = "", DbName = "", DbUser = "";
         public bool IsSql { get { return Dbms != ""; } }
@@ -91,6 +91,7 @@ namespace DevZapusk
                     else if (k == "ID") cur.Id = v;
                     else if (k == "Version") cur.Version = v;
                     else if (k == "App") cur.App = v;
+                    else if (k == "AppArch") cur.Arch = v;
                     else if (k == "AdditionalParameters") cur.AddParams = v;
                 }
                 res = res.Where(b => b.Connect != "").ToList();
@@ -101,7 +102,7 @@ namespace DevZapusk
                     var p = line.Split('|');
                     if (p.Length < 5 || line.StartsWith("#")) continue;
                     res.Add(new Baza { Name = p[0], Dbms = p[1], DbServer = p[2], DbName = p[3], DbUser = p[4], Version = p.Length > 5 ? p[5] : "",
-                        AddParams = p.Length > 6 ? p[6] : "", Connect = "SQL: " + p[1] + " " + p[2] + " / " + p[3] + " (пользователь СУБД " + p[4] + ")" });
+                        AddParams = p.Length > 6 ? p[6] : "", Arch = p.Length > 7 ? p[7] : "", Connect = "SQL: " + p[1] + " " + p[2] + " / " + p[3] + " (пользователь СУБД " + p[4] + ")" });
                 }
             return res;
         }
@@ -121,6 +122,7 @@ namespace DevZapusk
             var sb = new StringBuilder();
             sb.Append("[" + b.Name + "]\r\nConnect=" + b.Connect + "\r\nID=" + Guid.NewGuid() + "\r\n");
             sb.Append("OrderInList=" + (40000 + rnd.Next(9999)) + "\r\nFolder=/\r\nOrderInTree=" + (40000 + rnd.Next(9999)) + "\r\nExternal=0\r\nClientConnectionSpeed=Normal\r\nApp=" + (b.App == "" ? "Auto" : b.App) + "\r\nWA=1\r\n");
+            if (b.Arch != "") sb.Append("AppArch=" + b.Arch + "\r\n");
             if (b.Version != "") sb.Append("Version=" + b.Version + "\r\n");
             if (b.AddParams != "") sb.Append("AdditionalParameters=" + b.AddParams + "\r\n");
             string old = File.Exists(V8i) ? File.ReadAllText(V8i, Encoding.UTF8) : "";
@@ -129,7 +131,7 @@ namespace DevZapusk
             Zhurnal("Добавлена файловая база " + b.Name + " = " + b.FilePath);
         }
 
-        static string SqlLine(Baza b) { return string.Join("|", new[] { b.Name, b.Dbms, b.DbServer, b.DbName, b.DbUser, b.Version, b.AddParams }); }
+        static string SqlLine(Baza b) { return string.Join("|", new[] { b.Name, b.Dbms, b.DbServer, b.DbName, b.DbUser, b.Version, b.AddParams }) + (b.Arch != "" ? "|" + b.Arch : ""); }
 
         public static void AddSqlBase(Baza b)
         {
@@ -178,7 +180,7 @@ namespace DevZapusk
                 {
                     lines[r[0]] = "[" + nw.Name + "]";
                     int end = r[1];
-                    var vals = new[] { new[] { "Connect", nw.Connect }, new[] { "Version", nw.Version }, new[] { "App", nw.App == "" ? "Auto" : nw.App }, new[] { "AdditionalParameters", nw.AddParams } };
+                    var vals = new[] { new[] { "Connect", nw.Connect }, new[] { "Version", nw.Version }, new[] { "App", nw.App == "" ? "Auto" : nw.App }, new[] { "AppArch", nw.Arch }, new[] { "AdditionalParameters", nw.AddParams } };
                     foreach (var kv in vals)
                     {
                         int at = -1;
@@ -213,33 +215,48 @@ namespace DevZapusk
             {
                 if (!Directory.Exists(root)) continue;
                 foreach (var d in Directory.GetDirectories(root))
-                    if (File.Exists(Path.Combine(d, @"bin\ibsrv.exe")) && File.Exists(Path.Combine(d, @"bin\1cv8.exe"))
-                        && !l.Contains(d, StringComparer.OrdinalIgnoreCase)) l.Add(d);
+                    if (File.Exists(Path.Combine(d, @"bin\1cv8c.exe")) && !l.Contains(d, StringComparer.OrdinalIgnoreCase)) l.Add(d);
             }
+            l = l.Where(d => ServerDir(d, l) != null).ToList();
             // сначала новее; при равной версии - 64 бита
             l.Sort((a, b) => { int c = -Cmp(ParseVer(Path.GetFileName(a)), ParseVer(Path.GetFileName(b))); return c != 0 ? c : Is32(a).CompareTo(Is32(b)); });
             return l;
+        }
+        // Папка с ibsrv для платформы: своя или другая папка того же релиза. 32-битная 1С часто стоит без сервера -
+        // тогда сервер берём 64-битный, а клиент остаётся 32-битный.
+        static string ServerDir(string platform, List<string> all)
+        {
+            Func<string, bool> has = d => File.Exists(Path.Combine(d, @"bin\ibsrv.exe"));
+            if (has(platform)) return platform;
+            var same = all.Where(d => has(d) && Cmp(Ver(d), Ver(platform)) == 0).ToList();
+            return same.FirstOrDefault(d => Path.GetFileName(d).Equals(Path.GetFileName(platform), StringComparison.OrdinalIgnoreCase)) ?? same.FirstOrDefault();
+        }
+        public static string ServerExe(string platform)
+        {
+            var root = Path.GetDirectoryName(platform); var all = new List<string>();
+            foreach (var r in new[] { root, root.Replace(" (x86)", "") }) if (Directory.Exists(r)) all.AddRange(Directory.GetDirectories(r));
+            return Path.Combine(ServerDir(platform, all) ?? platform, @"bin\ibsrv.exe");
         }
         public static bool Is32(string platform) { return platform.IndexOf("(x86)", StringComparison.OrdinalIgnoreCase) >= 0; }
         public static string Title(string platform) { return Path.GetFileName(platform) + (Is32(platform) ? " (32 бита)" : " (64 бита)"); }
         public static int[] Ver(string platform) { return ParseVer(Path.GetFileName(platform)); }
 
-        public static string PickPlatform(Baza b, string forced)
+        // Платформа для базы. rel и bit - выбор в главном окне (пусто - как у базы). null - подходящей нет.
+        public static string PickPlatform(Baza b, string rel, string bit)
         {
-            var all = Platforms();
-            if (!string.IsNullOrEmpty(forced) && all.Contains(forced)) return forced;
-            if (all.Count == 0) return null;
-            if (!string.IsNullOrEmpty(b.Version))
+            IEnumerable<string> q = Platforms();
+            if (!string.IsNullOrEmpty(rel)) q = q.Where(p => Path.GetFileName(p).Equals(rel, StringComparison.OrdinalIgnoreCase));
+            else if (!string.IsNullOrEmpty(b.Version))
             {
                 var want = ParseVer(b.Version);
-                foreach (var p in all)
-                {
-                    var v = Ver(p); bool ok = true;
-                    for (int i = 0; i < want.Length; i++) if (i >= v.Length || v[i] != want[i]) { ok = false; break; }
-                    if (ok) return p;
-                }
+                q = q.Where(p => { var v = Ver(p); return want.Length <= v.Length && !want.Where((x, i) => v[i] != x).Any(); });
             }
-            return all[0];
+            string arch = bit == "32" ? "x86" : bit == "64" ? "x86_64" : b.Arch.ToLowerInvariant();
+            if (arch == "x86") q = q.Where(Is32);
+            else if (arch == "x86_64") q = q.Where(p => !Is32(p));
+            else if (arch == "x86_prt") q = q.OrderByDescending(Is32);
+            else if (arch == "x86_64_prt") q = q.OrderBy(Is32);
+            return q.FirstOrDefault();
         }
 
         // ---------- порты и сервер ----------
@@ -317,15 +334,16 @@ namespace DevZapusk
             catch { return false; }
         }
 
-        static string Args(Baza b, Porty p, bool full)
+        static string Args(Baza b, Porty p, string platform, bool full)
         {
             var a = new StringBuilder();
             if (b.IsSql)
                 a.Append("--dbms=" + b.Dbms + " --db-server=\"" + b.DbServer + "\" --db-name=\"" + b.DbName + "\" --db-user=\"" + b.DbUser + "\" --request-db-pwd");
             else
                 a.Append("--db-path=\"" + b.FilePath + "\"");
-            a.Append(" --data=\"" + DataDir(b) + "\" --name=" + IbName(p) + " --http-address=localhost --http-port=" + p.Http);
-            a.Append(" --direct-regport=" + p.Reg + " --direct-range=" + p.RangeLo + ":" + p.RangeHi);
+            a.Append(" --data=\"" + DataDir(b) + "\" --name=" + IbName(p) + " --address=localhost --port=" + p.Http);
+            // Прямое подключение (Конфигуратор) есть с 8.3.23. Старый ibsrv этих ключей не знает: в документации 8.3.14 их нет.
+            if (full || DesignerDirect(platform)) a.Append(" --direct-regport=" + p.Reg + " --direct-range=" + p.RangeLo + ":" + p.RangeHi);
             // --schedule-jobs=deny НЕ ставим: типовые (БСП) при входе ждут фоновое задание и клиент висит на заставке (проверено 22.12.2026).
             // Защита копии - окно БСП «Это копия», оно само отключает обмены и почту.
             if (full) a.Append(" --disable-ssh-gate --debug=http --debug-port=" + p.Debug + " --monitor-port=" + p.Monitor);
@@ -337,6 +355,7 @@ namespace DevZapusk
         {
             if (!b.CanServe) throw new Exception("Эта база подключена к кластеру 1С (" + b.Connect + "). Откройте её обычной 1С или добавьте как SQL-базу.");
             if (!b.IsSql && !Directory.Exists(b.FilePath)) throw new Exception("Нет папки базы: " + b.FilePath);
+            if (platform == null) throw new Exception("Не установлена подходящая платформа 1С. Версия базы: " + (b.Version == "" ? "любая" : b.Version) + ".");
             if (Cmp(Ver(platform), new[] { 8, 3, 14 }) < 0) throw new Exception("Автономный сервер есть в 1С с версии 8.3.14. Выбрана " + Path.GetFileName(platform) + ".");
             var p = GetPorts(b, true);
             if (IsRunning(b))
@@ -351,10 +370,10 @@ namespace DevZapusk
                 bool started = false; string tail = "";
                 foreach (bool full in new[] { true, false })
                 {
-                    string ibsrv = Path.Combine(platform, @"bin\ibsrv.exe");
+                    string ibsrv = ServerExe(platform);
                     Directory.CreateDirectory(DataDir(b));
                     string log = Path.Combine(BaseDir(b), "ibsrv.log");
-                    string args = Args(b, p, full);
+                    string args = Args(b, p, platform, full);
                     var psi = new ProcessStartInfo("cmd.exe", "/c \"\"" + ibsrv + "\" " + args + " > \"" + log + "\" 2>&1\"");
                     psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.WorkingDirectory = BaseDir(b);
                     psi.RedirectStandardInput = b.IsSql;
@@ -447,8 +466,8 @@ namespace DevZapusk
             }
             else
             {
-                bool thick = b.App.Equals("ThickClient", StringComparison.OrdinalIgnoreCase);
-                exe = Path.Combine(bin, thick ? "1cv8.exe" : "1cv8c.exe");
+                // Толстый клиент с автономным сервером не работает (документация 1С 8.3.14, глава 7.2; проверено 23.12.2026) - всегда тонкий.
+                exe = Path.Combine(bin, "1cv8c.exe");
                 args = "ENTERPRISE /WS\"http://127.0.0.1:" + p.Http + "\"";
             }
             if (!string.IsNullOrEmpty(b.AddParams)) args += " " + b.AddParams;
@@ -509,7 +528,7 @@ namespace DevZapusk
                 new[] { "OData", root + "/odata/standard.odata/" },
                 new[] { "HTTP-сервисы", root + "/hs/<имя сервиса>/" },
                 new[] { "Веб-сервисы", root + "/ws/<имя сервиса>?wsdl" },
-                new[] { "Конфигуратор, толстый клиент", "Srvr=\"127.0.0.1:" + p.Reg + "\";Ref=\"" + Core.IbName(p) + "\";" },
+                new[] { "Конфигуратор (с 8.3.23)", "Srvr=\"127.0.0.1:" + p.Reg + "\";Ref=\"" + Core.IbName(p) + "\";" },
             };
             int y = 14;
             foreach (var r in rows)
@@ -523,7 +542,7 @@ namespace DevZapusk
                 y += 34;
             }
             Controls.Add(new Label { Left = 14, Top = y + 2, Width = 590, Height = 52, ForeColor = Color.DimGray,
-                Text = "Публикует сам сервер базы: IIS и Apache не нужны. Адреса работают на этом компьютере, пока сервер запущен. OData отвечает, если в базе включён состав OData. Доступ снаружи по 443 - через обратный прокси (nginx, IIS ARR) на этот порт." });
+                Text = "Публикует сам сервер базы: IIS и Apache не нужны. Адреса работают на этом компьютере, пока сервер запущен. OData отвечает, если в базе включён состав OData. HTTPS сервер 1С не умеет: нужен промежуточный веб-сервер (nginx, IIS ARR)." });
             var close = new Button { Text = "Закрыть", Left = 506, Top = 262, Width = 100, Height = 28, DialogResult = DialogResult.OK };
             Controls.Add(close); AcceptButton = close;
         }
@@ -575,25 +594,34 @@ namespace DevZapusk
             c.Text = cur; return c;
         }
 
-        static readonly string[][] Apps = { new[] { "Auto", "Выбирать автоматически" }, new[] { "ThinClient", "Тонкий клиент" }, new[] { "ThickClient", "Толстый клиент" }, new[] { "WebClient", "Веб-клиент (браузер)" } };
+        static readonly string[][] Apps = { new[] { "Auto", "Выбирать автоматически" }, new[] { "ThinClient", "Тонкий клиент" }, new[] { "ThickClient", "Толстый клиент (здесь откроется тонкий)" }, new[] { "WebClient", "Веб-клиент (браузер)" } };
+
+        static ComboBox Razryad(string arch)
+        {
+            var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            c.Items.AddRange(new object[] { "Любая", "64 бита", "32 бита" });
+            c.SelectedIndex = arch.StartsWith("x86_64") ? 1 : arch.StartsWith("x86") ? 2 : 0; return c;
+        }
+        // Выбор не меняли - оставляем значение 1С как было (в нём может быть «_prt», приоритет).
+        static string ArchOf(ComboBox c, string old) { return c.SelectedIndex == Razryad(old).SelectedIndex ? old : new[] { "", "x86_64", "x86" }[c.SelectedIndex]; }
 
         // SQL-база: добавить (old == null) или изменить.
         public static Baza SqlBase(IWin32Window owner, List<string> platforms, Baza old = null)
         {
-            using (var f = NewDlg(old == null ? "Добавить SQL-базу (нужна лицензия разработчика)" : "Изменить: " + old.Name, 500, 330))
+            using (var f = NewDlg(old == null ? "Добавить SQL-базу (нужна лицензия разработчика)" : "Изменить: " + old.Name, 500, 364))
             {
                 var dbms = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }; dbms.Items.AddRange(new object[] { "MSSQLServer", "PostgreSQL" });
                 dbms.SelectedIndex = old != null && old.Dbms == "PostgreSQL" ? 1 : 0;
                 var name = new TextBox { Text = old != null ? old.Name : "" }; var srv = new TextBox { Text = old != null ? old.DbServer : "localhost" };
                 var db = new TextBox { Text = old != null ? old.DbName : "" }; var user = new TextBox { Text = old != null ? old.DbUser : "sa" };
-                var ver = Versions(old != null ? old.Version : "", platforms); var add = new TextBox { Text = old != null ? old.AddParams : "" };
+                var ver = Versions(old != null ? old.Version : "", platforms); var bit = Razryad(old != null ? old.Arch : ""); var add = new TextBox { Text = old != null ? old.AddParams : "" };
                 Layout(f, new[] { new Control[] { new Label { Text = "Название в списке" }, name }, new Control[] { new Label { Text = "СУБД" }, dbms },
                     new Control[] { new Label { Text = "Сервер СУБД" }, srv }, new Control[] { new Label { Text = "Имя базы в СУБД" }, db },
-                    new Control[] { new Label { Text = "Пользователь СУБД" }, user }, new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver },
+                    new Control[] { new Label { Text = "Пользователь СУБД" }, user }, new Control[] { new Label { Text = "Релиз 1С (пусто - новейший)" }, ver }, new Control[] { new Label { Text = "Разрядность 1С" }, bit },
                     new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, old == null ? "Добавить" : "Сохранить", 200);
                 if (f.ShowDialog(owner) != DialogResult.OK || db.Text.Trim() == "") return null;
                 return new Baza { Name = name.Text.Trim() == "" ? db.Text.Trim() + " (SQL)" : name.Text.Trim(), Dbms = (string)dbms.SelectedItem,
-                    DbServer = srv.Text.Trim(), DbName = db.Text.Trim(), DbUser = user.Text.Trim(), Version = ver.Text.Trim(), AddParams = add.Text.Trim(),
+                    DbServer = srv.Text.Trim(), DbName = db.Text.Trim(), DbUser = user.Text.Trim(), Version = ver.Text.Trim(), AddParams = add.Text.Trim(), Arch = ArchOf(bit, old != null ? old.Arch : ""),
                     Connect = "SQL: " + dbms.SelectedItem + " " + srv.Text.Trim() + " / " + db.Text.Trim() };
             }
         }
@@ -617,7 +645,7 @@ namespace DevZapusk
             if (isNew) b = new Baza();
             if (b.IsSql) return SqlBase(owner, platforms, b);
             bool file = isNew || b.FilePath != null;
-            using (var f = NewDlg(isNew ? "Добавление информационной базы" : "Изменить: " + b.Name, 560, 250))
+            using (var f = NewDlg(isNew ? "Добавление информационной базы" : "Изменить: " + b.Name, 560, 284))
             {
                 var name = new TextBox { Text = b.Name };
                 var where = new TextBox { Text = file ? b.FilePath ?? "" : b.Connect };
@@ -625,13 +653,13 @@ namespace DevZapusk
                 pick.Click += (s, e) => { using (var fb = new FolderBrowserDialog { Description = "Папка файловой базы 1С (где лежит 1Cv8.1CD)", SelectedPath = Papka(where.Text) }) if (fb.ShowDialog(f) == DialogResult.OK) where.Text = fb.SelectedPath; };
                 // имя не заполнено - подставляем имя папки
                 where.TextChanged += (s, e) => { if (isNew && !name.Modified) { try { name.Text = Path.GetFileName(Papka(where.Text)); } catch { } } };
-                var ver = Versions(b.Version, platforms);
+                var ver = Versions(b.Version, platforms); var bit = Razryad(b.Arch);
                 var app = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
                 foreach (var a in Apps) app.Items.Add(a[1]);
                 app.SelectedIndex = Math.Max(0, Array.FindIndex(Apps, a => a[0].Equals(b.App, StringComparison.OrdinalIgnoreCase)));
                 var add = new TextBox { Text = b.AddParams };
                 Layout(f, new[] { new Control[] { new Label { Text = "Наименование базы" }, name }, new Control[] { new Label { Text = file ? "Каталог базы" : "Строка подключения" }, where, pick },
-                    new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver }, new Control[] { new Label { Text = "Основной режим запуска" }, app },
+                    new Control[] { new Label { Text = "Релиз 1С (пусто - новейший)" }, ver }, new Control[] { new Label { Text = "Разрядность 1С" }, bit }, new Control[] { new Label { Text = "Основной режим запуска" }, app },
                     new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, isNew ? "Добавить" : "Сохранить", 200);
                 while (true)
                 {
@@ -641,7 +669,7 @@ namespace DevZapusk
                     if (file && !File.Exists(Path.Combine(w, "1Cv8.1CD")) &&
                         MessageBox.Show(f, "В папке «" + w + "» нет файла 1Cv8.1CD. " + (isNew ? "Добавить" : "Сохранить") + " всё равно?", f.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) continue;
                     return new Baza { Name = name.Text.Trim(), Id = b.Id, Connect = file ? "File=\"" + w + "\";" : w, Version = ver.Text.Trim(),
-                        App = Apps[app.SelectedIndex][0], AddParams = add.Text.Trim() };
+                        App = Apps[app.SelectedIndex][0], AddParams = add.Text.Trim(), Arch = ArchOf(bit, b.Arch) };
                 }
             }
         }
@@ -658,28 +686,24 @@ namespace DevZapusk
             }
         }
 
-        // Настройка: платформа по умолчанию, что делать с серверами при выходе, журнал и папки.
+        // Настройка: что делать с серверами при выходе, журнал и папки.
         public static bool Nastrojka(IWin32Window owner, List<string> platforms)
         {
-            using (var f = NewDlg("Настройка", 520, 230))
+            using (var f = NewDlg("Настройка", 520, 160))
             {
-                var plat = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-                plat.Items.Add("Авто (как в списке 1С)"); foreach (var p in platforms) plat.Items.Add(Core.Title(p));
-                plat.SelectedIndex = platforms.IndexOf(Opcii.Platform) + 1;
                 var exit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
                 exit.Items.AddRange(new object[] { "Спрашивать", "Останавливать серверы", "Оставлять работать" });
                 exit.SelectedIndex = Opcii.OnExit == "stop" ? 1 : Opcii.OnExit == "keep" ? 2 : 0;
-                Layout(f, new[] { new Control[] { new Label { Text = "Платформа 1С" }, plat }, new Control[] { new Label { Text = "При выходе из программы" }, exit } }, "Сохранить", 190);
+                Layout(f, new[] { new Control[] { new Label { Text = "При выходе из программы" }, exit } }, "Сохранить", 190);
                 int x = 14;
                 foreach (var b in new[] { new[] { "Журнал", Core.Log }, new[] { "Папка программы", Core.Home }, new[] { "Папка списка 1С", Path.GetDirectoryName(Core.V8i) } })
                 {
                     string target = b[1]; bool log = b[0] == "Журнал";
-                    var bt = new Button { Text = b[0], Left = x, Top = 100, Width = 150, Height = 28 };
+                    var bt = new Button { Text = b[0], Left = x, Top = 66, Width = 150, Height = 28 };
                     bt.Click += (s, e) => { try { if (log) Process.Start("notepad.exe", "\"" + target + "\""); else Process.Start("explorer.exe", "\"" + target + "\""); } catch (Exception ex) { MessageBox.Show(f, ex.Message); } };
                     f.Controls.Add(bt); x += 162;
                 }
                 if (f.ShowDialog(owner) != DialogResult.OK) return false;
-                Opcii.Platform = plat.SelectedIndex <= 0 ? "" : platforms[plat.SelectedIndex - 1];
                 Opcii.OnExit = new[] { "ask", "stop", "keep" }[exit.SelectedIndex];
                 Opcii.Save(); return true;
             }
@@ -690,7 +714,8 @@ namespace DevZapusk
     static class Opcii
     {
         static string F { get { return Path.Combine(Core.Home, "nastrojka.txt"); } }
-        public static string Platform = "", OnExit = "ask";
+        // Platform - релиз (имя папки платформы), Bit - "64", "32" или пусто
+        public static string Platform = "", Bit = "", OnExit = "ask";
         public static void Load()
         {
             try
@@ -700,23 +725,25 @@ namespace DevZapusk
                 {
                     int i = l.IndexOf('='); if (i < 0) continue;
                     string k = l.Substring(0, i).Trim().TrimStart('﻿'), v = l.Substring(i + 1).Trim();
-                    if (k == "platforma") Platform = v; else if (k == "vyhod") OnExit = v;
+                    if (k == "platforma") { if (v.Contains("\\")) { if (Bit == "") Bit = Core.Is32(v) ? "32" : "64"; v = Path.GetFileName(v); } Platform = v; }
+                    else if (k == "razryad") Bit = v; else if (k == "vyhod") OnExit = v;
                 }
             }
             catch { }
         }
-        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit }, new UTF8Encoding(true)); }
+        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "razryad=" + Bit, "vyhod=" + OnExit }, new UTF8Encoding(true)); }
     }
 
     // ---------- главное окно ----------
     // Активная ссылка на открытый проект GitHub: щелчок открывает браузер.
     static class Ssylka
     {
-        public const string Url = "https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c";
+        public const string Git = "https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c";
+        public const string Url = "https://16.oblako.tech/ibsrv/";
         public static LinkLabel Make(int left, int top, int width)
         {
-            const string pre = "Исходники и новые версии: ";
-            var l = new LinkLabel { Left = left, Top = top, Width = width, Height = 18, Text = pre + Url.Replace("https://", "") };
+            const string pre = "Новые версии, исходники и статьи 1С: ";
+            var l = new LinkLabel { Left = left, Top = top, Width = width, Height = 18, Text = pre + Url.Replace("https://", "").TrimEnd('/') };
             l.LinkArea = new LinkArea(pre.Length, l.Text.Length - pre.Length);
             l.LinkColor = Color.FromArgb(110, 60, 170); l.ActiveLinkColor = Color.FromArgb(150, 90, 210);
             l.LinkClicked += (s, e) => { try { Process.Start(Url); l.LinkVisited = true; } catch (Exception ex) { MessageBox.Show("Не открылся браузер: " + ex.Message + "\r\nАдрес: " + Url); } };
@@ -739,7 +766,7 @@ namespace DevZapusk
             Text = Versiya.Imya;
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(660, 540);
-            MinimumSize = new Size(580, 490);
+            MinimumSize = new Size(600, 579);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -796,10 +823,19 @@ namespace DevZapusk
             link.LinkClicked += (s, e) => GoLink();
             bPub = Btn("Публикация...", x, 306, w, (s, e) => Pub());
             bStop = Btn("Остановить сервер", x, 340, w, (s, e) => StopSel());
+            // Чем открывать базы: релиз и разрядность платформы. По умолчанию - как записано у базы.
+            var lp = new Label { Text = "Платформа 1С", Left = x - 3, Top = 375, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            foreach (var c in new[] { cbRel, cbBit }) { c.DropDownStyle = ComboBoxStyle.DropDownList; c.Left = x; c.Width = w; c.Anchor = AnchorStyles.Top | AnchorStyles.Right; }
+            cbRel.Top = 402; cbBit.Top = 433;
+            cbBit.Items.AddRange(new object[] { "Разрядность: как у базы", "64 бита", "32 бита" });
+            cbBit.SelectedIndex = Opcii.Bit == "64" ? 1 : Opcii.Bit == "32" ? 2 : 0;
+            Relizy();
+            cbBit.SelectedIndexChanged += (s, e) => { Opcii.Bit = new[] { "", "64", "32" }[cbBit.SelectedIndex]; Relizy(); Vybor(); };
+            cbRel.SelectedIndexChanged += (s, e) => { if (zapoln) return; Opcii.Platform = cbRel.SelectedIndex <= 0 ? "" : (string)cbRel.SelectedItem; Vybor(); };
             var bx = Btn("Выход", x, 476, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             var git = Ssylka.Make(16, 514, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.AddRange(new Control[] { cap, ramka, conn, status, warn, link, git });
+            Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -854,11 +890,44 @@ namespace DevZapusk
 
         Baza Sel() { return list.SelectedIndices.Count > 0 && list.SelectedIndices[0] < bases.Count ? bases[list.SelectedIndices[0]] : null; }
         void ShowSel() { var b = Sel(); conn.Text = b == null ? "" : b.Connect; }
-        string Forced() { return platforms.Contains(Opcii.Platform) ? Opcii.Platform : null; }
+        readonly ComboBox cbRel = new ComboBox(), cbBit = new ComboBox();
+        bool zapoln;
+        // Список релизов: только те, что есть в выбранной разрядности.
+        void Relizy()
+        {
+            zapoln = true;
+            cbRel.Items.Clear(); cbRel.Items.Add("Релиз: как у базы");
+            foreach (var n in platforms.Where(p => Opcii.Bit == "" || Core.Is32(p) == (Opcii.Bit == "32")).Select(p => Path.GetFileName(p)).Distinct()) cbRel.Items.Add(n);
+            int i = Opcii.Platform == "" ? 0 : cbRel.Items.IndexOf(Opcii.Platform);
+            if (i < 0) { i = 0; Opcii.Platform = ""; }
+            cbRel.SelectedIndex = i; zapoln = false;
+        }
+        void Vybor()
+        {
+            try { Opcii.Save(); } catch (Exception ex) { Err(ex); }
+            var b = Sel(); if (b == null) { Status(""); return; }
+            var p = Core.PickPlatform(b, Opcii.Platform, Opcii.Bit);
+            Status(p == null ? "Для этой базы такой платформы нет." : "База откроется в 1С " + Core.Title(p));
+        }
+        // Сервер базы уже работает на другом релизе, а выбран новый: перезапустить? false - ничего не открывать.
+        bool Smena(Baza b)
+        {
+            string run = Core.RunningPlatform(b), want = Core.PickPlatform(b, Opcii.Platform, Opcii.Bit);
+            if (run == null || want == null || Core.Cmp(Core.Ver(run), Core.Ver(want)) == 0 || (Opcii.Platform == "" && Opcii.Bit == "" && b.Version == "")) return true;
+            var r = MessageBox.Show(this, "Сервер базы работает на 1С " + Path.GetFileName(run) + ", а выбрана " + Path.GetFileName(want) + ".\r\n\r\nПерезапустить сервер на выбранной? Открытые сеансы базы закроются.\r\nНет - открыть на " + Path.GetFileName(run) + ".", Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (r == DialogResult.Cancel) return false;
+            if (r == DialogResult.Yes) { UseWaitCursor = true; try { Core.StopServer(b); } finally { UseWaitCursor = false; } RefreshState(); }
+            return true;
+        }
         void Status(string s) { if (InvokeRequired) BeginInvoke(new Action(() => status.Text = s)); else status.Text = s; }
         void Lock(bool on) { busy = on; bEnt.Enabled = bDes.Enabled = bPub.Enabled = bStop.Enabled = !on; UseWaitCursor = on; }
         void Err(Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-        string PlatformFor(Baza b) { return Core.RunningPlatform(b) ?? Core.PickPlatform(b, Forced()); }
+        string PlatformFor(Baza b)
+        {
+            string run = Core.RunningPlatform(b), want = Core.PickPlatform(b, Opcii.Platform, Opcii.Bit);
+            // тот же релиз другой разрядности подключается к работающему серверу
+            return run != null && (want == null || Core.Cmp(Core.Ver(run), Core.Ver(want)) != 0) ? run : want;
+        }
 
         void Run(Baza b, Action<Porty, string> after)
         {
@@ -869,7 +938,8 @@ namespace DevZapusk
                 return;
             }
             string platform = PlatformFor(b);
-            if (platform == null) { MessageBox.Show(this, "Не найдена платформа 1С с ibsrv.exe в Program Files\\1cv8 или Program Files (x86)\\1cv8.", Text); return; }
+            if (platform == null) { MessageBox.Show(this, platforms.Count == 0 ? "Не найдена платформа 1С с ibsrv.exe в Program Files\\1cv8 или Program Files (x86)\\1cv8."
+                : "Нет подходящей платформы 1С. Версия у базы: " + (b.Version == "" ? "любая" : b.Version) + ". Выберите другой релиз или разрядность справа внизу.", Text); return; }
             Lock(true);
             Func<string> ask = () => (string)Invoke(new Func<string>(() => Dlg.Password(this, "Пароль СУБД: " + b.DbServer + " / " + b.DbName)));
             new Thread(() =>
@@ -889,6 +959,7 @@ namespace DevZapusk
         void Go(bool designer)
         {
             var b = Sel(); if (b == null) return;
+            if (b.CanServe && !Smena(b)) return;
             string platform = PlatformFor(b);
             if (designer && platform != null && !Core.DesignerDirect(platform))
             {
@@ -1018,7 +1089,7 @@ namespace DevZapusk
                         var b = find(args.Length > 1 ? args[1] : "");
                         if (b == null) { sb.AppendLine("Нет базы: " + (args.Length > 1 ? args[1] : "")); code = 2; break; }
                         if (b.IsSql) { sb.AppendLine("SQL-базу из командной строки не запускаю: нужен пароль СУБД. Запустите из окна."); code = 3; break; }
-                        string pl = Core.RunningPlatform(b) ?? Core.PickPlatform(b, null);
+                        string pl = Core.RunningPlatform(b) ?? Core.PickPlatform(b, Opcii.Platform, Opcii.Bit);
                         var p = Core.StartServer(b, pl, s => { }, () => null);
                         sb.AppendLine("http://127.0.0.1:" + p.Http);
                         sb.AppendLine("odata=http://127.0.0.1:" + p.Http + "/odata/standard.odata/");
