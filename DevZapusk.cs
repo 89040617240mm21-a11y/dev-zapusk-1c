@@ -26,7 +26,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.6"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.7"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -742,6 +742,8 @@ namespace DevZapusk
         public const string Url = "https://16.oblako.tech/ibsrv/";
         public const string Skachat = "https://releases.1c.ru/total";
         public const string Razrab = "https://developer.1c.ru/applications/Console?state=downloadplatform";
+        public const string Obnov = "https://helpme1s.ru/obnovlyator-1s-gruppovoe-paketnoe-obnovlenie-vsex-baz-za-odin-raz";
+        public const string Bekap = "https://helpme1s.ru/bekuper-1s-rezervnye-kopii-buxgalterii";
         public const string Kupit = "https://market.yandex.ru/category/programmy-1s";
         public static bool Otkryt(string url)
         {
@@ -773,15 +775,15 @@ namespace DevZapusk
         {
             Text = Versiya.Imya;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(660, 610);
-            MinimumSize = new Size(676, 649);
+            ClientSize = new Size(660, 678);
+            MinimumSize = new Size(676, 717);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var cap = new Label { Text = "Информационные базы", Left = 13, Top = 10, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
             // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
-            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 450, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 518, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
             list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
@@ -806,10 +808,10 @@ namespace DevZapusk
             list.Font = new Font("Segoe UI", 9.5f);
             list.DoubleClick += (s, e) => Go(false);
 
-            conn.Left = 16; conn.Top = 488; conn.Width = 620; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            status.Left = 16; status.Top = 508; status.Width = 620; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
+            conn.Left = 16; conn.Top = 556; conn.Width = 620; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            status.Left = 16; status.Top = 576; status.Width = 620; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
             status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            warn.Left = 16; warn.Top = 534; warn.Width = 430; warn.Height = 44; warn.ForeColor = Color.Firebrick;
+            warn.Left = 16; warn.Top = 602; warn.Width = 430; warn.Height = 44; warn.ForeColor = Color.Firebrick;
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             warn.Text = "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через эту программу запрещён лицензией 1С.";
 
@@ -847,9 +849,13 @@ namespace DevZapusk
             var bk = Btn("Купить 1С", x + 100, 502, 94, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
             tip.SetToolTip(bs, "Сайт 1С с релизами. Нужен логин портала 1С.\r\n" + Ssylka.Skachat);
             tip.SetToolTip(bk, "Программы 1С на Яндекс Маркете.\r\n" + Ssylka.Kupit);
-            var bx = Btn("Выход", x, 546, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            var bo = Btn("Скачать Обновлятор 1С", x, 536, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
+            tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);
+            var bb = Btn("Скачать Бэкапер 1С", x, 570, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
+            tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
+            var bx = Btn("Выход", x, 614, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            var git = Ssylka.Make(16, 584, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var git = Ssylka.Make(16, 652, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
