@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.16"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.17"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -534,27 +534,27 @@ namespace DevZapusk
             var est = Core.Platforms(); bool net = est.Count == 0;
             Text = "Что нужно для работы программы";
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 638);
+            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 316);
             Font = new Font("Segoe UI", 9f); BackColor = Color.White;
             var z = new Label { Left = 12, Top = 8, Width = 492, Height = 24, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Firebrick, Text = "Без «Сервер 1С:Предприятия» программа не работает" };
             var t = new Label { Left = 12, Top = 66, Width = 492, Height = 18, Text = "1. Скачайте 64-битную платформу 1С 8.3.14 или новее, строка в красной рамке:" };
-            var t2 = new Label { Left = 12, Top = 190, Width = 492, Height = 18, Text = "2. При установке включите «Сервер 1С:Предприятия» и нажмите «Далее»:" };
+            var t2 = new Label { Left = 12, Top = 142, Width = 492, Height = 18, Text = "2. При установке включите «Сервер 1С:Предприятия» и нажмите «Далее»:" };
             var st = new Label { Left = 12, Top = 32, Width = 492, Height = 34, ForeColor = net ? Color.Firebrick : Color.FromArgb(0, 128, 60),
                 Text = net ? Core.PochemuNet().Split('\r')[0] + "\r\nИскал ibsrv.exe в папке " + Core.Koren : "На этом компьютере всё есть: 1С " + Core.Title(est[0]) + " с сервером." };
-            Func<string, int, int, PictureBox> kart = (imya, y, h) =>
+            Func<string, int, int, int, int, PictureBox> kart = (imya, x, y, w, h) =>
             {
-                var p = new PictureBox { Left = 12, Top = y, Width = 492, Height = h, SizeMode = PictureBoxSizeMode.Zoom };
+                var p = new PictureBox { Left = x, Top = y, Width = w, Height = h, SizeMode = PictureBoxSizeMode.Zoom };
                 using (var s = typeof(Podskazka).Assembly.GetManifestResourceStream(imya)) if (s != null) using (var im = Image.FromStream(s)) p.Image = new Bitmap(im);
                 return p;
             };
-            var cb = new CheckBox { Left = 14, Top = 602, Width = 152, Height = 24, Text = "Больше не показывать", Visible = !net };
-            var sk = new Button { Text = "Скачать 8.3", Left = 168, Top = 597, Width = 124, Height = 32 };
+            var cb = new CheckBox { Left = 14, Top = 280, Width = 152, Height = 24, Text = "Больше не показывать", Visible = !net };
+            var sk = new Button { Text = "Скачать 8.3", Left = 168, Top = 275, Width = 124, Height = 32 };
             Ikonki.Na(sk, "strelka"); sk.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat83);
-            var sk5 = new Button { Text = "Скачать 8.5", Left = 296, Top = 597, Width = 124, Height = 32 };
+            var sk5 = new Button { Text = "Скачать 8.5", Left = 296, Top = 275, Width = 124, Height = 32 };
             Ikonki.Na(sk5, "strelka"); sk5.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat85);
-            var ok = new Button { Text = "Понятно", Left = 424, Top = 597, Width = 80, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
+            var ok = new Button { Text = "Понятно", Left = 424, Top = 275, Width = 80, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
             FormClosed += (s, e) => { if (cb.Checked) try { File.WriteAllText(Flag, "Подсказка о сервере 1С прочитана " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8); } catch { } };
-            Controls.AddRange(new Control[] { z, st, t, kart("skachat.png", 84, 102), t2, kart("komponent.png", 208, 381), cb, sk, sk5, ok });
+            Controls.AddRange(new Control[] { z, st, t, kart("skachat.png", 12, 88, 450, 46), t2, kart("komponent.png", 12, 164, 300, 100), kart("dalee.png", 340, 192, 114, 45), cb, sk, sk5, ok });
             AcceptButton = ok; CancelButton = ok; ActiveControl = ok;
         }
     }
