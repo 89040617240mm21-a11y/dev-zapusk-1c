@@ -220,12 +220,24 @@ namespace DevZapusk
             foreach (var d in new[] { Path.Combine(l, @"Programs\DeepSeek Harness"), Path.Combine(pf, "DeepSeek Harness") }) { string e = Path.Combine(d, "DeepSeek Harness.exe"); if (File.Exists(e)) return e; }
             return null;
         }
-        public static string Patch(List<string> routery)
+        static string Q(string s) { return "'" + Regex.Replace(s, "[\\r\\n]", " ").Replace("'", "''") + "'"; }
+        static string KlyuchImya(string id) { return "II_KEY_" + id.ToUpper().Replace('-', '_'); }
+        static void Provajder(StringBuilder sb, string id, string imya, string klyuch, string api, string url, string dop, IEnumerable<string> modeli)
+        {
+            sb.Append("    - id: llm-pi-ai-" + id + "\n      name: '@deepseek-ai/dsh-llm-pi-ai/provider'\n      config:\n        provider: " + id + "\n        displayName: " + Q(imya) + "\n        apiKeyEnv: " + klyuch + "\n        api: " + api + "\n        baseURL: " + Q(url) + "\n" + dop + "        models:\n" + string.Concat(modeli));
+        }
+        public static string Patch(List<string> routery, List<Podkl> moi)
         {
             var sb = new StringBuilder(Nach + ": бесплатный ИИ, добавлено программой\n- insert:\n"); int n = 0;
             foreach (var r in routery.Where(x => x.EndsWith("/ii")))
-                sb.Append("    - id: llm-pi-ai-ii-agent" + (++n) + "\n      name: '@deepseek-ai/dsh-llm-pi-ai/provider'\n      config:\n        provider: ii-agent" + n + "\n        displayName: '" + Brend.Imya.Replace("'", "''") + ": роутер " + n + ", " + new Uri(r).Host + (n > 1 ? " (запасной)" : "") +
-                    "'\n        apiKeyEnv: II_AGENT_KEY\n        api: openai-completions\n        baseURL: '" + r.Substring(0, r.Length - 3).Replace("'", "") + "/v1'\n        compat:\n          maxTokensField: max_tokens\n          thinkingFormat: deepseek\n        models:\n          - id: ii-agent\n            name: 'DeepSeek V4.1 Flash через наш роутер'\n            contextWindow: 128000\n            maxTokens: 8000\n            input: [text, image]\n            reasoningEfforts:\n              off:\n              low: low\n              high: high\n        reasoning: low\n");
+                Provajder(sb, "ii-agent" + (++n), Brend.Imya + ": роутер " + n + ", " + new Uri(r).Host + (n > 1 ? " (запасной)" : ""), "II_AGENT_KEY", "openai-completions", r.Substring(0, r.Length - 3) + "/v1", "        compat:\n          maxTokensField: max_tokens\n          thinkingFormat: deepseek\n",
+                    new[] { new[] { "ii-agent", "DeepSeek V4.1 Flash через наш роутер", "text, image" }, new[] { "ii-agent-pro", "DeepSeek V4 Pro через наш роутер", "text" } }.Select(m => "          - id: " + m[0] + "\n            name: " + Q(m[1]) + "\n            contextWindow: 128000\n            maxTokens: 8000\n            input: [" + m[2] + "]\n            reasoningEfforts:\n              off:\n              low: low\n              high: high\n"));
+            // Роутеры человека. Без ключа Harness к ним не ходит, поэтому такие живут только в нашем окне.
+            foreach (var p in moi.Where(x => x.Zakryto != "" && x.Modeli.Count > 0))
+            {
+                bool an = p.Api == "anthropic-messages"; Provajder(sb, "ii-" + p.Id, p.Imya + " (ваш ключ)", KlyuchImya(p.Id), an ? p.Api : "openai-completions", an ? Regex.Replace(p.Url, "/v1/?$", "") : p.Url, an || p.Id == "openai" ? "" : "        compat:\n          maxTokensField: max_tokens\n          supportsStore: false\n          supportsDeveloperRole: false\n",
+                    p.Modeli.Select(m => "          - id: " + Q(m.Id) + "\n            name: " + Q(m.Imya + " · " + p.Imya) + "\n            contextWindow: " + (m.Okno > 0 ? m.Okno : 64000) + "\n            maxTokens: 8000\n            input: [" + (m.Kartinki ? "text, image" : "text") + "]\n"));
+            }
             // Модель по умолчанию не трогаем: общий файл главнее выбора человека, и его модель сбрасывалась бы на нашу.
             return sb.Append(Kon + "\n").ToString();
         }
@@ -236,29 +248,34 @@ namespace DevZapusk
             File.WriteAllText(f + ".nov", t, u); if (File.Exists(f)) File.Delete(f); File.Move(f + ".nov", f);
         }
         // Чужие настройки в файле сохраняем: меняем только кусок между нашими метками.
-        public static void Nastroit(Action<string> hod)
+        public static void Nastroit(Action<string> hod, bool navyki = true)
         {
-            Directory.CreateDirectory(Dom); string f = Path.Combine(Dom, "cordis.patch.yml"), t = File.Exists(f) ? Ubrat(File.ReadAllText(f, Encoding.UTF8)) : "";
-            if (t.Trim() == "[]") t = "";
-            Zapisat(f, t + (t == "" || t.EndsWith("\n") ? "" : "\n") + Patch(Brend.Routery));
-            string e = Path.Combine(Dom, ".env"), te = File.Exists(e) ? File.ReadAllText(e, Encoding.UTF8) : "";
-            if (!Regex.IsMatch(te, "(?m)^II_AGENT_KEY=")) Zapisat(e, te + (te == "" || te.EndsWith("\n") ? "" : "\n") + "II_AGENT_KEY=besplatno\n"); // это не секрет: лимит считает сервер
-            hod("Скачиваю навыки 1С из GitHub..."); Navyki(hod);
+            Directory.CreateDirectory(Dom); string f = Path.Combine(Dom, "cordis.patch.yml"), t = File.Exists(f) ? Ubrat(File.ReadAllText(f, Encoding.UTF8)) : ""; var moi = Katalog.Moi();
+            if (t.Trim() == "[]") t = ""; string nov = t + (t == "" || t.EndsWith("\n") ? "" : "\n") + Patch(Brend.Routery, moi); if (!File.Exists(f) || File.ReadAllText(f, Encoding.UTF8) != nov) Zapisat(f, nov);
+            Klyuchi(new[] { "II_AGENT_KEY=besplatno" }.Concat(moi.Where(p => p.Zakryto != "").Select(p => KlyuchImya(p.Id) + "=" + Katalog.Klyuch(p)))); // первый - не секрет: лимит считает сервер
+            Pravila(true); Pomoshniki(); if (!navyki) return; hod("Скачиваю навыки и исследования из GitHub..."); if (Brend.Git != "") DevZapusk.Navyki.Postavit(DevZapusk.Navyki.Spisok(), hod);
         }
-        static void Navyki(Action<string> hod)
+        // Файл .env читает сам Harness. Чужие строки не трогаем, копий с ключами не плодим.
+        static void Klyuchi(IEnumerable<string> nashi)
         {
-            if (Brend.Git == "") return; string koren = Brend.Git.Replace("https://github.com/", "https://raw.githubusercontent.com/").TrimEnd('/') + "/navyki/";
-            using (var w = new WebClient { Encoding = Encoding.UTF8 })
-            {
-                var sp = (System.Collections.IEnumerable)Js.Iz(w.DownloadString(koren + "skills.json"))["skills"]; int n = 0;
-                foreach (var x in sp.OfType<Dictionary<string, object>>())
-                {
-                    string imya = Js.Str(x, "name"), put = Js.Str(x, "file"); if (!Regex.IsMatch(imya, "^[a-z0-9]+(-[a-z0-9]+)*$") || put.Contains("..")) continue;
-                    string tx = w.DownloadString(koren + put), d = Path.Combine(Dom, "skills", imya); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, "SKILL.md"), tx, new UTF8Encoding(false)); hod("Навыков 1С: " + (++n));
-                }
-            }
+            string e = Path.Combine(Dom, ".env"); var l = File.Exists(e) ? File.ReadAllLines(e, Encoding.UTF8).Where(x => !Regex.IsMatch(x, "^(II_AGENT_KEY|II_KEY_[A-Z0-9_]+)=")).ToList() : new List<string>(); l.AddRange(nashi);
+            File.WriteAllText(e + ".nov", string.Join("\n", l) + (l.Count > 0 ? "\n" : ""), new UTF8Encoding(false)); if (File.Exists(e)) File.Replace(e + ".nov", e, null); else File.Move(e + ".nov", e);
         }
-        public static void Otklyuchit() { string f = Path.Combine(Dom, "cordis.patch.yml"); if (File.Exists(f)) { string t = Ubrat(File.ReadAllText(f, Encoding.UTF8)); Zapisat(f, t.Trim() == "" ? "[]\n" : t); } }
+        // Общие правила агента: наш кусок между метками, остальное в AGENTS.md - человека.
+        const string PNach = "<!-- >>> ii-agent -->", PKon = "<!-- <<< ii-agent -->";
+        static void Pravila(bool est)
+        {
+            string f = Path.Combine(Dom, "AGENTS.md"), st = File.Exists(f) ? File.ReadAllText(f, Encoding.UTF8) : "", t = Regex.Replace(st, "(?s)" + Regex.Escape(PNach) + ".*?" + Regex.Escape(PKon) + "\\s*", "");
+            if (est) using (var s = typeof(Harness).Assembly.GetManifestResourceStream("agenty.md")) using (var r = new StreamReader(s, Encoding.UTF8)) t = PNach + "\n" + r.ReadToEnd().Trim().Replace("\r", "") + "\n" + PKon + "\n" + (t.Trim() == "" ? "" : "\n" + t);
+            if (t == st) return; if (t.Trim() == "") { if (File.Exists(f)) File.Delete(f); return; } Zapisat(f, t);
+        }
+        // Один раз разрешаем помощникам в Harness брать разные модели. Дальше это настройка человека: Настройки -> Помощники.
+        static void Pomoshniki()
+        {
+            string f = Path.Combine(Dom, @"profiles\desktop\cordis.patch.yml"); if (!File.Exists(f)) return; string t = File.ReadAllText(f, Encoding.UTF8); if (t.Contains("subagent-model-selection-settings")) return; int n = 0; if (t.Trim().EndsWith("[]")) t = Regex.Replace(t, @"\[\]\s*$", "");
+            Zapisat(f, t + (t == "" || t.EndsWith("\n") ? "" : "\n") + "- id: subagent-model-selection-settings\n  name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings'\n  config:\n    enabled: true\n    allowedModels:\n" + string.Concat(Brend.Routery.Where(x => x.EndsWith("/ii")).Take(1).SelectMany(x => { n++; return new[] { "ii-agent", "ii-agent-pro" }.Select(m => "      - provider: ii-agent" + n + "\n        model: " + m + "\n"); })));
+        }
+        public static void Otklyuchit() { string f = Path.Combine(Dom, "cordis.patch.yml"); if (File.Exists(f)) { string t = Ubrat(File.ReadAllText(f, Encoding.UTF8)); Zapisat(f, t.Trim() == "" ? "[]\n" : t); } if (File.Exists(Path.Combine(Dom, ".env"))) Klyuchi(new string[0]); Pravila(false); }
         public static bool Podklyuchen { get { try { return File.ReadAllText(Path.Combine(Dom, "cordis.patch.yml")).Contains(Nach); } catch { return false; } } }
     }
 
@@ -268,10 +285,10 @@ namespace DevZapusk
         public HarnessOkno()
         {
             Text = "Агент для всего компьютера"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(560, 326); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
-            Controls.Add(new Label { Left = 16, Top = 12, Width = 528, Height = 122, Text = "DeepSeek Harness - открытая бесплатная программа компании DeepSeek. Агент в ней сам читает и пишет файлы, запускает команды, разбирает таблицы и код.\r\n\r\nМы подключим к ней бесплатный ИИ и навыки по 1С. Свой ключ и регистрация не нужны. Лимит дневной: когда он кончится, введите в Harness свой ключ." });
+            Controls.Add(new Label { Left = 16, Top = 12, Width = 528, Height = 122, Text = "DeepSeek Harness - открытая бесплатная программа компании DeepSeek. Агент в ней сам читает и пишет файлы, запускает команды, разбирает таблицы и код.\r\n\r\nМы подключим бесплатный ИИ, навыки по 1С и команды: /shturm - мозговой штурм, /orkestrator - раздать работу помощникам. Ключ не нужен. Лимит дневной: кончится - кнопка «Роутеры» даст другой ИИ." });
             Controls.Add(new Label { Left = 16, Top = 136, Width = 528, Height = 40, ForeColor = Color.Firebrick, Text = "Агент может изменить и удалить файлы. Прочитанное им уходит на наш сервер и в DeepSeek. Сделайте копии, не давайте ему папки с паролями и базы без копии." });
             b1 = new Button { Text = "1. Скачать Harness", Left = 16, Top = 188, Width = 168, Height = 34 }; b2 = new Button { Text = "2. Подключить ИИ", Left = 196, Top = 188, Width = 168, Height = 34 }; b3 = new Button { Text = "3. Открыть", Left = 376, Top = 188, Width = 168, Height = 34 };
-            var no = new Button { Text = "Закрыть", Left = 444, Top = 284, Width = 100, Height = 28, DialogResult = DialogResult.Cancel }; var ot = new LinkLabel { Text = "Отключить наш ИИ от Harness", Left = 14, Top = 290, AutoSize = true };
+            var no = new Button { Text = "Закрыть", Left = 444, Top = 284, Width = 100, Height = 28, DialogResult = DialogResult.Cancel }; var br = new Button { Text = "Роутеры...", Left = 226, Top = 284, Width = 100, Height = 28 }; var bn = new Button { Text = "Навыки...", Left = 335, Top = 284, Width = 100, Height = 28 }; br.Click += (s, e) => { using (var f = new RouteryOkno()) f.ShowDialog(this); }; bn.Click += (s, e) => { using (var f = new NavykiOkno()) f.ShowDialog(this); }; Controls.Add(br); Controls.Add(bn); var ot = new LinkLabel { Text = "Отключить наш ИИ от Harness", Left = 14, Top = 290, AutoSize = true };
             Controls.AddRange(new Control[] { b1, b2, b3, st, no, ot }); CancelButton = no;
             b1.Click += (s, e) => { Ssylka.Otkryt(Harness.Skachat); st.Text = "Файл 298 МБ качает браузер с сайта DeepSeek. Установите его, потом нажмите «2. Подключить ИИ»."; };
             b2.Click += (s, e) =>

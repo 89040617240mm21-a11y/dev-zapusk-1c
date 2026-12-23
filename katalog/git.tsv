@@ -1,0 +1,25 @@
+ollama/ollama	191190	MIT	false	2026-12-23T17:37:02Z
+ggml-org/llama.cpp	140397	MIT	false	2026-12-23T18:41:40Z
+vllm-project/vllm	99400	Apache-2.0	false	2026-12-23T18:49:58Z
+janhq/jan	46838	NOASSERTION	false	2026-11-23T07:01:13Z
+LostRuins/koboldcpp	12605	AGPL-3.0	false	2026-12-23T15:34:19Z
+mudler/LocalAI	51105	MIT	false	2026-12-23T18:30:31Z
+BerriAI/litellm	65606	NOASSERTION	false	2026-12-23T18:50:31Z
+QuantumNous/new-api	54096	AGPL-3.0	false	2026-12-23T16:38:17Z
+songquanpeng/one-api	37607	MIT	false	2026-01-09T03:26:43Z
+maximhq/bifrost	10637	Apache-2.0	false	2026-12-23T17:57:12Z
+Portkey-AI/gateway	13554	MIT	false	2026-11-20T03:19:48Z
+cheaper-inference/OmniRoute	95891	MIT	false	2026-12-23T18:44:06Z
+decolua/9router	33639	MIT	false	2026-12-22T04:16:15Z
+theopenco/llmgateway	1792	NOASSERTION	false	2026-12-23T18:48:20Z
+pollinations/pollinations	5397	MIT	false	2026-12-23T18:46:49Z
+anomalyco/opencode	235601	MIT	false	2026-12-23T18:29:34Z
+anomalyco/opencode	235601	MIT	false	2026-12-23T18:29:34Z
+Kilo-Org/kilocode	28385	MIT	false	2026-12-23T18:14:21Z
+deepseek-ai/deepseek-harness	299235	MIT	false	2026-12-23T13:48:56Z
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}deepseek-ai/harness НЕТ
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}deepseek-ai/dsh НЕТ
+huggingface/transformers	170204	Apache-2.0	false	2026-12-23T18:30:11Z
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}cheahjs/free-llm-api-resources НЕТ
+earendil-works/pi	128897	MIT	false	2026-12-23T18:44:20Z
+langgenius/dify	163595	NOASSERTION	false	2026-12-23T16:45:12Z

@@ -15,6 +15,7 @@
 #   "kartinki": ["data:image/jpeg;base64,..."] до 4, в истории тоже: [{"v", "o", "kart": [...]}]
 #   "usilie": "net" | "low" | "high", "model": имя из GET /zhiv -> modeli
 #   в ответе "stat": модель, усилие, токены, сколько занято контекста и из скольки, рубли
+#   rezhim "podelitsya": {"vid": "navyk"|"issledovanie", "imya", "avtor", "tekst"} -> {"nomer"} - навык от человека в очередь на проверку, модели не спрашиваем
 #   rezhim "szhat": {"istoriya"} -> {"otvet"} - пересказ разговора, чтобы освободить контекст
 #   "zhurnal": true - человек согласился на журнал качества: вопрос и ответ без телефонов и паролей лежат на сервере 30 дней
 #   rezhim "ocenka": {"id", "ocenka": 1 | -1, "pochemu"} - оценка ответа из журнала
@@ -149,6 +150,7 @@ def navyki():
         ist = CFG["navyki"]
         vzyat = (lambda f: urllib.request.urlopen(ist + f, timeout=20).read().decode()) if ist.startswith("http") else (lambda f: (pathlib.Path(ist) / f).read_text("utf-8"))
         for n in json.loads(vzyat("skills.json"))["skills"]:
+            if n.get("vid") == "komanda": continue  # это команды для Harness, а не ответы на вопросы
             for k in re.split(r"\n(?=## )|\n\n", vzyat(n["file"])):
                 if len(k) > 80 and not k.startswith("---"): nov.append((slova(k), k[:1800], n["name"]))
         if nov: kuski = nov; kogda = time.time(); zhurnal("навыки: кусков %d" % len(nov))
@@ -227,6 +229,20 @@ def ocenka(z):
     if not re.fullmatch(r"[0-9a-f]{12}", str(z.get("id", ""))) or z.get("ocenka") not in (1, -1): raise ValueError("нет такого ответа")
     zapis({"ocenka_k": z["id"], "ocenka": z["ocenka"], "pochemu": skryt(str(z.get("pochemu", "")))[:1000]}); return {"prinyato": True}
 
+# ---------- навыки от людей: только в очередь. Никому не отдаём, пока не прочитает человек: чужой агент потом исполняет этот текст ----------
+OCH = H / "prislano"; poslano = collections.Counter()
+def podelitsya(z, ip):
+    t = str(z.get("tekst", "")).strip(); im = re.sub(r"\s+", " ", str(z.get("imya", ""))).strip()[:80]
+    if len(im) < 4 or not 80 <= len(t) <= 60000: raise ValueError("Нужны название и текст от 80 до 60 000 знаков.")
+    with zamok:
+        k = (den(), hash(ip)); poslano[k] += 1
+        if poslano[k] > 5: raise ValueError("Сегодня от вас уже пять работ. Остальные пришлите завтра.")
+        OCH.mkdir(exist_ok=True); os.chmod(OCH, 0o700)
+        if sum(1 for _ in OCH.glob("*.json")) >= 500: raise ValueError("Очередь на проверку заполнена. Пришлите через несколько дней.")
+        n = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3); f = OCH / (n + ".json")
+        f.write_text(json.dumps({"nomer": n, "vid": "issledovanie" if z.get("vid") == "issledovanie" else "navyk", "imya": skryt(im), "avtor": skryt(re.sub(r"\s+", " ", str(z.get("avtor", ""))).strip()[:60]), "tekst": skryt(t), "versiya": str(z.get("versiya", ""))[:20]}, ensure_ascii=False), "utf-8"); os.chmod(f, 0o600)
+    zhurnal("прислали навык %s, знаков %d" % (n, len(t))); return {"nomer": n}
+
 # ---------- чтение базы: выбрать объекты, написать запрос, объяснить таблицу ----------
 def iz_json(t):
     m = re.search(r"\{.*\}", t, re.S)
@@ -288,7 +304,7 @@ def obyasnit(z, h):
 
 # ---------- лимит по адресу: адрес ставит nginx (X-Real-IP), храним только хеш в памяти до конца суток ----------
 adresa = collections.Counter(); adr_den = [""]
-CENA_REZHIMA = {"ocenka": 0, "sovet": 4, "zapros": 1, "obekty": 1, "obyasnit": 1, "fajly": 1}
+CENA_REZHIMA = {"ocenka": 0, "podelitsya": 0, "sovet": 4, "zapros": 1, "obekty": 1, "obyasnit": 1, "fajly": 1}
 def mozhno(ip, rezhim):
     with zamok:
         if adr_den[0] != den(): adr_den[0] = den(); adresa.clear()
@@ -306,8 +322,9 @@ def agent_otkryt(z, ip):  # выбираем живого поставщика; 
     if rub_ip(ip) >= CFG.get("rub_s_adresa", 5): raise Limit()
     if not isinstance(z.get("messages"), list) or not z["messages"]: raise ValueError("нужны messages")
     osh = []
-    for p in CFG["postavshchiki"]:
-        if not p.get("agent"): continue
+    ps = [p for p in CFG["postavshchiki"] if p.get("agent")]; im = str(z.get("model") or "")
+    if any(isinstance(m, dict) and isinstance(m.get("content"), list) and any(isinstance(c, dict) and c.get("type") == "image_url" for c in m["content"]) for m in z["messages"]): ps = [p for p in ps if p.get("kartinki")]
+    for p in sorted(ps, key=lambda p: p.get("agent_imya", "ii-agent") != im):  # выбранная модель первой, упала - следующая
         if pauza.get(p["imya"], 0) > time.time() or schet(p["imya"]) >= p.get("v_den", 50): osh.append(p["imya"] + ": занят"); continue
         m = re.search(p.get("klyuch_vid", r"\S{20,}"), pathlib.Path(p["klyuch"]).read_text("utf-8-sig"))
         if not m: continue
@@ -353,13 +370,13 @@ class R(http.server.BaseHTTPRequestHandler):
         except (ConnectionError, BrokenPipeError): return
         except Exception as e:
             if nachat: zhurnal("агент оборвался: %s" % e); return
-            kod, t = (429, "На сегодня бесплатный ИИ для вашего адреса закончился. Завтра снова заработает. Сразу и без лимита: свой ключ в настройках.") if isinstance(e, Limit) else (429, "Бесплатный ИИ на сегодня закончился для всех. Он заработает после 03:00 по Москве.") if isinstance(e, Potolok) else (400, str(e)) if isinstance(e, ValueError) else (503, "ИИ сейчас занят. Повторите через минуту.")
+            kod, t = (429, "На сегодня бесплатный ИИ для вашего адреса закончился. Завтра снова заработает. Продолжить сейчас: в программе ИИ-Агент кнопка «Роутеры», там другой ИИ без ключа или со своим ключом.") if isinstance(e, Limit) else (429, "Бесплатный ИИ на сегодня закончился для всех. Он заработает после 03:00 по Москве.") if isinstance(e, Potolok) else (400, str(e)) if isinstance(e, ValueError) else (503, "ИИ сейчас занят. Повторите через минуту.")
             if kod == 503: zhurnal("агент ОШИБКА %s" % e)
             self.otvet(kod, {"error": {"message": t, "type": "limit" if kod == 429 else "error", "code": kod}})
     def otvet(self, kod, o):
         b = json.dumps(o, ensure_ascii=False).encode(); self.send_response(kod); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):  # для nginx и сторожа: жив ли, сколько рублей ушло
-        if self.path == "/v1/models": return self.otvet(200, {"object": "list", "data": [{"id": "ii-agent", "object": "model", "owned_by": "ii"}]})
+        if self.path == "/v1/models": return self.otvet(200, {"object": "list", "data": [{"id": p.get("agent_imya", "ii-agent"), "object": "model", "owned_by": "ii", "name": p.get("vid", p["model"])} for p in CFG["postavshchiki"] if p.get("agent")]})
         ok = self.path == "/zhiv"; b = json.dumps({"zhiv": True, "rub": round(schet("rub"), 2), "iz": CFG["rub_v_den"], "imya": CFG.get("imya", ""), "kontekst": CFG.get("kontekst", 64000), "modeli": [{"imya": p["imya"], "vid": p.get("vid", p["model"]), "okno": p.get("okno", 0), "kartinki": bool(p.get("kartinki")), "usiliya": p.get("usiliya", ["net"]), "agent": bool(p.get("agent"))} for p in CFG["postavshchiki"]]}, ensure_ascii=False).encode() if ok else b"{}"
         self.send_response(200 if ok else 404); self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
@@ -379,6 +396,7 @@ class R(http.server.BaseHTTPRequestHandler):
             if not mozhno(ip, rz) or rub_ip(ip) >= CFG.get("rub_s_adresa", 5): raise Limit()
             h = Hod(z, dat if z.get("potok") else None)
             if rz == "ocenka": o = ocenka(z)
+            elif rz == "podelitsya": o = podelitsya(z, ip)
             else:
                 f = {"obekty": obekty, "zapros": zapros, "obyasnit": obyasnit, "fajly": fajly, "szhat": szhat}.get(rz)
                 try:
@@ -394,8 +412,8 @@ class R(http.server.BaseHTTPRequestHandler):
                     except Exception as e: zhurnal("журнал качества: %s" % e)
         except Stop: zhurnal("человек остановил ответ"); return
         except (ConnectionError, BrokenPipeError): return
-        except Limit: kod, o = 429, {"oshibka": "На сегодня бесплатные вопросы с вашего адреса закончились. Приходите завтра."}
-        except Potolok: kod, o = 429, {"oshibka": "Бесплатный ИИ на сегодня исчерпан для всех. Он снова заработает после 03:00 по Москве."}; zhurnal("СТОП: дневной потолок")
+        except Limit: kod, o = 429, {"oshibka": "На сегодня бесплатные вопросы с вашего адреса закончились. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там есть ИИ без ключа. Наш заработает завтра."}
+        except Potolok: kod, o = 429, {"oshibka": "Бесплатный ИИ на сегодня исчерпан для всех. Он снова заработает после 03:00 по Москве. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там есть ИИ без ключа."}; zhurnal("СТОП: дневной потолок")
         except ValueError as e: kod, o = 400, {"oshibka": str(e)}
         except Oborvano as e: kod, o = 503, {"oshibka": "Ответ оборвался. Спросите ещё раз."}; zhurnal("ОБОРВАЛОСЬ " + str(e))
         except Exception as e: kod, o = 503, {"oshibka": "ИИ сейчас занят. Повторите через минуту."}; zhurnal("ОШИБКА " + str(e))

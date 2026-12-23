@@ -1,0 +1,34 @@
+llm7 200 85 бесплатные по имени: 
+   Qwen3.8-Flash -> 401 0.1с {"error":{"message":"Missing API key.","type":"authentication_error","param":null,"code":"missing_api_key"}}
+   gpt-oss:120b -> 402 0.2с {"error":{"message":"This model requires a funded account or an active subscription. Add funds at https://dash
+   gpt-oss:20b -> 429 0.2с {"error":{"message":"Your free token allowance has been reached. Please retry in 3600 seconds. To continue wit
+   llama-4-maverick -> 401 0.2с {"error":{"message":"Missing API key.","type":"authentication_error","param":null,"code":"missing_api_key"}}
+ovh 200 33 бесплатные по имени: 
+   Qwen3.6-27B -> 200 1.7с   Москва
+   Mistral-Small-3.2-24B-Instruct-2506 -> 200 0.5с Москва.
+   Qwen3.5-397B-A17B -> 200 1.7с   Москва
+   Qwen3.5-9B -> 200 2.6с <мысли>
+kilo 200 479 бесплатные по имени: kilo-auto/free, upstage/solar-mini-4-5-free, prime-intellect/intellect-4:free, ~recursive/flint-latest:free, recursive/flint-v1.1:free, scaledown/toolcall:free, liquid/lfm-3-1.7b:free, particle-ai/particle-1:free, nvidia/nemotron-3.5-super-vl:free, nvidia/nemotron-3.5-lightning:free, nvidia/nemotron-3-ultra-550b-a55b:free, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter/free
+   kilo-auto/free -> 200 2.3с Москва
+   upstage/solar-mini-4-5-free -> 200 1.3с Москва
+   prime-intellect/intellect-4:free -> 429 0.5с {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"prime-intellect/intellect-4:free i
+   ~recursive/flint-latest:free -> 200 3.8с Москва
+opencode 200 146 бесплатные по имени: mimo-v2.6-flash-free, deepseek-v4.1-flash-free, iceman-free, nemotron-3.5-super-vl-free, jev-1.13-free, nemotron-3.5-lightning-free, hy4-flash-free, subq-savant-1.4-free, muse-ember-1.1-free, flint-v1.1-free
+   big-pickle -> 429 0.4с {"type":"error","error":{"type":"FreeUsageLimitError","message":"Free usage limit reached. Free models work in
+   mimo-v2.6-flash-free -> 429 0.4с {"type":"error","error":{"type":"FreeUsageLimitError","message":"Free usage limit reached. Free models work in
+   deepseek-v4.1-flash-free -> 429 0.3с {"type":"error","error":{"type":"FreeUsageLimitError","message":"Free usage limit reached. Free models work in
+   iceman-free -> 429 0.4с {"type":"error","error":{"type":"FreeUsageLimitError","message":"Free usage limit reached. Free models work in
+pollinations 200 531 бесплатные по имени: community/YoannDev90/vercel-nemotron-3.5-lightning:free, community/AkshayCoder48/free-voice, community/AkshayCoder48/free-clips
+   community/YoannDev90/vercel-nemotron-3.5-lightning:free -> 401 0.3с {"success":false,"error":{"message":"A valid API key is required. Get one at https://enter.pollinations.ai/key
+   community/AkshayCoder48/free-voice -> 401 0.2с {"success":false,"error":{"message":"A valid API key is required. Get one at https://enter.pollinations.ai/key
+   community/AkshayCoder48/free-clips -> 401 0.2с {"success":false,"error":{"message":"A valid API key is required. Get one at https://enter.pollinations.ai/key
+   openai/gpt-5.4-nano -> 401 0.2с {"success":false,"error":{"message":"A valid API key is required. Get one at https://enter.pollinations.ai/key
+poll-old 200 1 бесплатные по имени: 
+   openai-fast -> 200 2.5с Московская — это ответ.
+chutes 200 25 бесплатные по имени: 
+   Qwen/Qwen3.8-27B-TEE -> 401 0.3с {"error":"Missing or invalid auth header"}
+   Qwen/Qwen3.6-27B-TEE -> 401 0.4с {"error":"Missing or invalid auth header"}
+   Qwen/Qwen3.5-27B-TEE -> 401 0.3с {"error":"Missing or invalid auth header"}
+   orcarouter/Qwen3.8-27B-Uncensored-TEE -> 401 0.4с {"error":"Missing or invalid auth header"}
+sambanova 200 4 бесплатные по имени: 
+   gpt-oss-120b -> 401 0.6с {"error":{"message":"You didn't provide an API key. You need to provide your API key in an Authorization heade

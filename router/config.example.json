@@ -54,7 +54,7 @@
     "kesh": 0.044,
     "vyhod": 3.96
    },
-   "agent": false,
+   "agent": true,
    "vid": "DeepSeek V4 Pro",
    "okno": 1000000,
    "kartinki": false,
@@ -72,7 +72,11 @@
      6,
      10
     ]
-   ]
+   ],
+   "agent_imya": "ii-agent-pro",
+   "agent_dop": {
+    "reasoning_effort": "low"
+   }
   }
  ],
  "kontekst": 64000,

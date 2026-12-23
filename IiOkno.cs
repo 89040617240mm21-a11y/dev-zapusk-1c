@@ -1,4 +1,4 @@
-// Окно разговора с ИИ: чаты с историей, скриншоты, ответ по мере печати, модель, усилие, контекст, журнал.
+﻿// Окно разговора с ИИ: чаты с историей, скриншоты, ответ по мере печати, модель, усилие, контекст, журнал.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,7 +20,7 @@ namespace DevZapusk
     // ---------- чаты на диске: один файл на чат, картинки в папке рядом ----------
     public class Replika
     {
-        public string Vremya = "", V = "", O = "", Rezhim = "", Model = "", Usilie = "", Zapros = "", Osh = "", Id = "", Pochemu = "", Router = "";
+        public string Vremya = "", V = "", O = "", Rezhim = "", Plan = "", Model = "", Usilie = "", Zapros = "", Osh = "", Id = "", Pochemu = "", Router = "";
         public double Sek, Rub; public int Vhod, Vyhod, Zanyato, Kontekst, Ocenka; public bool Szhato;
         public List<string> Kart = new List<string>(), Fajly = new List<string>(), Kolonki = new List<string>(); public List<List<string>> Stroki = new List<List<string>>();
     }
@@ -127,8 +127,8 @@ namespace DevZapusk
         readonly PoleChata chat = new PoleChata { ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Color.White, Dock = DockStyle.Fill, DetectUrls = true, HideSelection = false };
         readonly DataGridView tab = new DataGridView { Dock = DockStyle.Bottom, Height = 200, Visible = false, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells };
         readonly PoleVvoda vvod = new PoleVvoda { Multiline = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10.5f), AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
-        readonly ComboBox gde = Spis(196), model = Spis(158), usilie = Spis(140);
-        readonly CheckBox shturm = new CheckBox { Text = "Мозговой штурм", AutoSize = true, Checked = true, Margin = new Padding(6, 6, 0, 0) }, vyvod = new CheckBox { Text = "Таблицу в ИИ", AutoSize = true, Visible = false, Margin = new Padding(6, 6, 0, 0) };
+        readonly ComboBox gde = Spis(172), model = Spis(176), usilie = Spis(132), kak = Spis(134);
+        readonly CheckBox vyvod = new CheckBox { Text = "Таблицу в ИИ", AutoSize = true, Visible = false, Margin = new Padding(6, 6, 0, 0) };
         readonly Button go = new Button { Text = "Отправить", Width = 112, Height = 32, Dock = DockStyle.Right }, plus = new Button { Text = "+", Width = 32, Height = 27, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 11f, FontStyle.Bold), Margin = new Padding(0, 0, 6, 0) };
         readonly FlowLayoutPanel vlozh = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 74, Visible = false, WrapContents = false, AutoScroll = true };
         readonly Label hod = new Label { Dock = DockStyle.Fill, ForeColor = Fiol, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true }, zag = new Label { Left = 14, Top = 13, AutoSize = false, Width = 400, Height = 22, AutoEllipsis = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold) };
@@ -138,14 +138,14 @@ namespace DevZapusk
         readonly Button bDa = Mal("Хорошо"), bNet = Mal("Плохо"), bKop = Mal("Копировать"), bCsv = Mal("Таблица в Excel");
         readonly ToolTip pods = new ToolTip();
         IIstochnik ist; int istKod = -1; string papka; Tablica posl; volatile bool zanyat; Chat c = Chat.Novyj(); List<Chat> vse = new List<Chat>(); readonly List<string> vl = new List<string>(); Router.Upravlenie upr; bool gruzim;
-        List<Dictionary<string, object>> modeli = new List<Dictionary<string, object>>(); int kontekst = 64000;
+        List<Dictionary<string, object>> modeli = new List<Dictionary<string, object>>(); readonly List<KeyValuePair<Podkl, ModelR>> svoi = new List<KeyValuePair<Podkl, ModelR>>(); int predMod; int kontekst = 64000;
         static ComboBox Spis(int w) { return new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = w, Margin = new Padding(0, 2, 6, 0) }; }
         static Button Mal(string t) { return new Button { Text = t, AutoSize = true, Height = 24, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, Visible = false, ForeColor = Color.DimGray }; }
 
         public IiOkno(Baza b, string platform)
         {
             this.b = b; this.platform = platform;
-            Text = Brend.Imya; Font = new Font("Segoe UI", 9f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(1080, 700); MinimumSize = new Size(960, 540); StartPosition = FormStartPosition.CenterParent; AllowDrop = true; KeyPreview = true;
+            Text = Brend.Imya; Font = new Font("Segoe UI", 9f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(1080, 700); MinimumSize = new Size(1040, 560); StartPosition = FormStartPosition.CenterParent; AllowDrop = true; KeyPreview = true;
             var ekran = Screen.PrimaryScreen.WorkingArea; Size = new Size(Math.Min(Width, ekran.Width), Math.Min(Height, ekran.Height)); // на ноутбуке нижняя строка не должна уйти за экран
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             foreach (var x in new[] { bDa, bNet, bKop, bCsv }) x.FlatAppearance.BorderColor = Color.Gainsboro; plus.FlatAppearance.BorderColor = Color.Silver;
@@ -154,8 +154,8 @@ namespace DevZapusk
             try { shapka.Controls.Add(new PictureBox { Left = 0, Top = 0, Width = 54, Height = 54, SizeMode = PictureBoxSizeMode.Zoom, Image = Image.FromStream(typeof(IiOkno).Assembly.GetManifestResourceStream("maskot.png")) }); } catch { }
             shapka.Controls.Add(new Label { Left = 60, Top = 6, Width = 158, Height = 44, Text = Brend.Imya, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Fiol, TextAlign = ContentAlignment.MiddleLeft });
             var bNov = new Button { Text = "Новый чат  (Ctrl+N)", Dock = DockStyle.Top, Height = 32 }; Ikonki.Na(bNov, "plus"); bNov.Click += (s, e) => Novyj();
-            var niz1 = new Panel { Dock = DockStyle.Bottom, Height = 66 }; var bZh = new Button { Text = "Журнал вопросов и ответов", Dock = DockStyle.Top, Height = 30 }; var bKto = new Button { Text = "Кто внутри: модели и авторы", Dock = DockStyle.Bottom, Height = 30 };
-            bZh.Click += (s, e) => { using (var f = new ZhurnalOkno()) { f.ShowDialog(this); if (f.Otkryt != null) { Spisok(); Otkryt(vse.FirstOrDefault(x => x.Id == f.Otkryt) ?? c); } } }; bKto.Click += (s, e) => { using (var f = new KtoVnutri(modeli)) f.ShowDialog(this); }; niz1.Controls.Add(bZh); niz1.Controls.Add(bKto);
+            var niz1 = new Panel { Dock = DockStyle.Bottom, Height = 136 }; var bRo = new Button { Text = "Роутеры: кто есть кто", Dock = DockStyle.Top, Height = 30 }; var bNa = new Button { Text = "Навыки и исследования", Dock = DockStyle.Top, Height = 30 }; var bZh = new Button { Text = "Журнал вопросов и ответов", Dock = DockStyle.Top, Height = 30 }; var bKto = new Button { Text = "Кто внутри: модели и авторы", Dock = DockStyle.Top, Height = 30 }; bRo.Click += (s, e) => Routery(); bNa.Click += (s, e) => { using (var f = new NavykiOkno()) f.ShowDialog(this); };
+            bZh.Click += (s, e) => { using (var f = new ZhurnalOkno()) { f.ShowDialog(this); if (f.Otkryt != null) { Spisok(); Otkryt(vse.FirstOrDefault(x => x.Id == f.Otkryt) ?? c); } } }; bKto.Click += (s, e) => { using (var f = new KtoVnutri(modeli)) f.ShowDialog(this); }; foreach (var x in new Control[] { bKto, Zaz(), bZh, Zaz(), bNa, Zaz(), bRo, Zaz() }) niz1.Controls.Add(x);
             var zazor = new Panel { Dock = DockStyle.Top, Height = 8 }; var zazor2 = new Panel { Dock = DockStyle.Top, Height = 6 };
             lev.Controls.Add(spisok); lev.Controls.Add(zazor2); lev.Controls.Add(poisk); lev.Controls.Add(zazor); lev.Controls.Add(bNov); lev.Controls.Add(shapka); lev.Controls.Add(niz1);
             SendMessage(poisk.Handle, 0x1501, (IntPtr)1, "Поиск по чатам"); poisk.TextChanged += (s, e) => Filtr();
@@ -169,17 +169,17 @@ namespace DevZapusk
             var karta = new Panel { Dock = DockStyle.Bottom, Height = 142, Padding = new Padding(12, 2, 12, 6) }; var ram = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 6) };
             ram.Paint += (s, e) => { e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (var p = new GraphicsPath()) using (var k = new Pen(vvod.Focused ? Fiol : Color.Silver, 1.4f)) { int w = ram.Width - 2, h = ram.Height - 2, r = 18; p.AddArc(1, 1, r, r, 180, 90); p.AddArc(w - r, 1, r, r, 270, 90); p.AddArc(w - r, h - r, r, r, 0, 90); p.AddArc(1, h - r, r, r, 90, 90); p.CloseFigure(); e.Graphics.DrawPath(k, p); } };
             ram.Resize += (s, e) => ram.Invalidate(); vvod.GotFocus += (s, e) => ram.Invalidate(); vvod.LostFocus += (s, e) => ram.Invalidate();
-            var ryad = new Panel { Dock = DockStyle.Bottom, Height = 34 }; var fl = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 3, 0, 0) }; fl.Controls.AddRange(new Control[] { plus, gde, model, usilie, shturm, vyvod }); ryad.Controls.Add(fl); ryad.Controls.Add(go);
+            var ryad = new Panel { Dock = DockStyle.Bottom, Height = 34 }; var fl = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 3, 0, 0) }; fl.Controls.AddRange(new Control[] { plus, gde, model, usilie, kak, vyvod }); ryad.Controls.Add(fl); ryad.Controls.Add(go);
             ram.Controls.Add(vvod); ram.Controls.Add(vlozh); ram.Controls.Add(ryad); karta.Controls.Add(ram);
             var str = new Panel { Dock = DockStyle.Bottom, Height = 28, Padding = new Padding(14, 2, 12, 2) }; str.Controls.Add(hod); str.Controls.Add(bCsv); str.Controls.Add(bKop); str.Controls.Add(bDa); str.Controls.Add(bNet);
             var sred = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 4, 4) }; sred.Controls.Add(chat); sred.Controls.Add(tab);
             Controls.Add(sred); Controls.Add(str); Controls.Add(karta); Controls.Add(sost); Controls.Add(verh); Controls.Add(lev);
             // списки
             gde.Items.Add("Общий вопрос по 1С"); gde.Items.Add(b == null ? "База: выберите её в списке" : "База «" + b.Name + "»"); gde.Items.Add("База в интернете: OData, 1С:Фреш..."); gde.Items.Add("Файлы из папки..."); gde.SelectedIndex = 0; gde.DropDownWidth = 300;
-            Modeli(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "imya", "" }, { "vid", "DeepSeek V4.1 Flash" }, { "kartinki", true } } }); usilie.Items.AddRange(new object[] { "Усилие: быстрое", "Усилие: низкое", "Усилие: высокое" }); usilie.SelectedIndex = 1;
-            Vybor(false); foreach (var x in new[] { model, usilie }) x.SelectedIndexChanged += (s, e) => { if (!gruzim) Vybor(true); sost.Invalidate(); }; shturm.CheckedChanged += (s, e) => { if (!gruzim) Vybor(true); sost.Invalidate(); };
+            Modeli(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "imya", "" }, { "vid", "DeepSeek V4.1 Flash" }, { "kartinki", true } } }); usilie.Items.AddRange(new object[] { "Усилие: быстрое", "Усилие: низкое", "Усилие: высокое" }); usilie.SelectedIndex = 1; kak.Items.AddRange(new object[] { "Один ответ", "Мозговой штурм", "Оркестратор" }); kak.SelectedIndex = 1; kak.DropDownWidth = 150;
+            Vybor(false); model.SelectedIndexChanged += (s, e) => { if (gruzim) return; if (model.SelectedIndex == model.Items.Count - 1) { gruzim = true; model.SelectedIndex = predMod; gruzim = false; BeginInvoke(new Action(Routery)); } else predMod = model.SelectedIndex; }; foreach (var x in new[] { model, usilie, kak }) x.SelectedIndexChanged += (s, e) => { if (!gruzim) Vybor(true); usilie.Enabled = Svoya() == null; sost.Invalidate(); };
             gde.SelectedIndexChanged += (s, e) => Istochnik();
-            pods.SetToolTip(usilie, "Быстрое: без размышлений. Низкое: модель немного думает. Высокое: думает долго, отвечает точнее."); pods.SetToolTip(shturm, "Три ответа с разных сторон от двух моделей, четвёртый шаг сверяет их и собирает один. Дольше, но точнее."); pods.SetToolTip(vyvod, "Отправить строки найденной таблицы ИИ, чтобы он сделал выводы"); pods.SetToolTip(plus, "Картинка, скриншот или текстовый файл. Скриншот можно вставить и клавишами Ctrl+V"); pods.SetToolTip(sost, "Контекст - сколько разговора модель держит в памяти. Заполнится - программа сама сожмёт начало. Щёлкните, чтобы сжать сейчас.");
+            pods.SetToolTip(usilie, "Быстрое: без размышлений. Низкое: модель немного думает. Высокое: думает долго, отвечает точнее."); pods.SetToolTip(kak, "Один ответ: быстро. Мозговой штурм: три модели или роли отвечают, ещё один шаг сверяет.\r\nОркестратор: делит большую задачу на части, помощники делают их одновременно, потом проверка и сборка.\r\nПодключите свои роутеры, и в штурме будут спорить модели разных авторов."); pods.SetToolTip(vyvod, "Отправить строки найденной таблицы ИИ, чтобы он сделал выводы"); pods.SetToolTip(plus, "Картинка, скриншот или текстовый файл. Скриншот можно вставить и клавишами Ctrl+V"); pods.SetToolTip(sost, "Контекст - сколько разговора модель держит в памяти. Заполнится - программа сама сожмёт начало. Щёлкните, чтобы сжать сейчас.");
             // действия
             go.Font = new Font(Font, FontStyle.Bold); go.Click += (s, e) => { if (zanyat) Stop(); else Sprosit(); };
             vvod.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; if (!zanyat) Sprosit(); } }; vvod.Vstavka = Vstavit;
@@ -200,20 +200,34 @@ namespace DevZapusk
             var z = Router.Zhiv(); if (z == null) return; object m, k;
             Pokaz(() => { if (z.TryGetValue("modeli", out m) && m is System.Collections.IEnumerable) { var l = ((System.Collections.IEnumerable)m).OfType<Dictionary<string, object>>().ToList(); if (l.Count > 0) Modeli(l); } if (z.TryGetValue("kontekst", out k)) kontekst = Math.Max(1000, Convert.ToInt32(k)); Vybor(false); sost.Invalidate(); });
         }
-        void Modeli(List<Dictionary<string, object>> l) { gruzim = true; modeli = l; model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid")); model.SelectedIndex = 0; gruzim = false; }
+        static Panel Zaz() { return new Panel { Dock = DockStyle.Top, Height = 4 }; }
+        // Сначала модели нашего роутера, потом роутеры человека, последней строкой - подключить ещё.
+        void Modeli(List<Dictionary<string, object>> l)
+        {
+            string byl = model.Text; gruzim = true; modeli = l; svoi.Clear(); foreach (var p in Katalog.Moi()) foreach (var m in p.Modeli) svoi.Add(new KeyValuePair<Podkl, ModelR>(p, m)); model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid")); foreach (var x in svoi) model.Items.Add(x.Value.Imya + " · " + x.Key.Imya); model.Items.Add("Подключить свой роутер...");
+            int i = model.Items.IndexOf(byl); model.SelectedIndex = predMod = i >= 0 && i < model.Items.Count - 1 ? i : 0; model.DropDownWidth = 380; gruzim = false; usilie.Enabled = Svoya() == null;
+        }
+        KeyValuePair<Podkl, ModelR>? Svoya() { int i = model.SelectedIndex - modeli.Count; return i >= 0 && i < svoi.Count ? svoi[i] : (KeyValuePair<Podkl, ModelR>?)null; }
+        void Routery() { using (var f = new RouteryOkno()) { f.ShowDialog(this); if (f.Izmeneno) { Modeli(modeli); Vybor(true); sost.Invalidate(); } } }
+        // Кто отвечает: первой - выбранная модель, за ней по одной от каждого другого роутера, до трёх.
+        List<Golos> Golosa(Dictionary<string, object> z, bool vse)
+        {
+            var sv = Svoya(); var l = new List<Golos>(); string nash = modeli.Count > 0 ? Js.Str(modeli[Math.Min(Math.Max(0, model.SelectedIndex), modeli.Count - 1)], "vid") : "DeepSeek"; if (sv != null) { nash = modeli.Count > 0 ? Js.Str(modeli[0], "vid") : nash; l.Add(Dirizher.Svoj(sv.Value.Key, sv.Value.Value, z)); } else l.Add(Dirizher.Nash(nash, z));
+            if (!vse) return l; if (sv != null) l.Add(Dirizher.Nash(nash, z)); foreach (var g in svoi.GroupBy(x => x.Key.Id)) if (l.Count < 3 && (sv == null || g.Key != sv.Value.Key.Id)) l.Add(Dirizher.Svoj(g.First().Key, g.First().Value, z)); return l;
+        }
         void Vybor(bool pisat)
         {
             string f = Path.Combine(Core.Home, "ii-vybor.txt"); try
             {
-                if (pisat) { File.WriteAllLines(f, new[] { model.Text, usilie.SelectedIndex.ToString(), shturm.Checked ? "1" : "0" }, Encoding.UTF8); return; }
-                if (!File.Exists(f)) return; var l = File.ReadAllLines(f, Encoding.UTF8); int u; gruzim = true; if (l.Length > 2) { int i = model.Items.IndexOf(l[0]); if (i >= 0) model.SelectedIndex = i; if (int.TryParse(l[1], out u) && u >= 0 && u < 3) usilie.SelectedIndex = u; shturm.Checked = l[2] != "0"; }
+                if (pisat) { File.WriteAllLines(f, new[] { model.Text, usilie.SelectedIndex.ToString(), kak.SelectedIndex.ToString() }, Encoding.UTF8); return; }
+                if (!File.Exists(f)) return; var l = File.ReadAllLines(f, Encoding.UTF8); int u; gruzim = true; if (l.Length > 2) { int i = model.Items.IndexOf(l[0]); if (i >= 0 && i < model.Items.Count - 1) model.SelectedIndex = predMod = i; if (int.TryParse(l[1], out u) && u >= 0 && u < 3) usilie.SelectedIndex = u; if (int.TryParse(l[2], out u) && u >= 0 && u < 3) kak.SelectedIndex = u; }
             }
-            catch (IOException) { } catch (UnauthorizedAccessException) { } finally { gruzim = false; }
+            catch (IOException) { } catch (UnauthorizedAccessException) { } finally { gruzim = false; usilie.Enabled = Svoya() == null; }
         }
         void Sostoyanie(object s, PaintEventArgs e)
         {
             var r = c.R.LastOrDefault(x => x.Zanyato > 0); int zan = r == null ? 0 : r.Szhato ? r.Vyhod : r.Zanyato, iz = r != null && r.Kontekst > 0 ? r.Kontekst : kontekst; double d = Math.Min(1, (double)zan / iz); var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            string a = model.Text + (shturm.Checked && shturm.Visible ? " + штурм" : "") + "  ·  " + usilie.Text.ToLower() + "  ·  контекст"; string t = Tys(zan) + " из " + Tys(iz) + " (" + Math.Round(d * 100) + " %)  ·  в чате " + Tys(c.R.Sum(x => x.Vhod + x.Vyhod)) + " токенов, " + c.R.Sum(x => x.Rub).ToString("0.00") + " ₽, бесплатно";
+            string a = (model.Text.Length > 40 ? model.Text.Substring(0, 38) + "..." : model.Text) + (kak.Visible && kak.SelectedIndex > 0 ? " + " + kak.Text.ToLower() : "") + (usilie.Enabled ? "  ·  " + usilie.Text.ToLower() : "") + "  ·  контекст"; string t = Tys(zan) + " из " + Tys(iz) + " (" + Math.Round(d * 100) + " %)  ·  в чате " + Tys(c.R.Sum(x => x.Vhod + x.Vyhod)) + " токенов, " + c.R.Sum(x => x.Rub).ToString("0.00") + " ₽";
             int x0 = 14, w = TextRenderer.MeasureText(a, Font).Width; TextRenderer.DrawText(g, a, Font, new Point(x0, 4), Ser); int x1 = x0 + w + 4;
             using (var f = new SolidBrush(Color.FromArgb(230, 224, 240))) g.FillRectangle(f, x1, 9, 90, 7); using (var f = new SolidBrush(d > .8 ? Color.OrangeRed : Fiol)) g.FillRectangle(f, x1, 9, (float)Math.Max(zan > 0 ? 2 : 0, 90 * d), 7);
             TextRenderer.DrawText(g, t, Font, new Point(x1 + 96, 4), Ser);
@@ -303,7 +317,7 @@ namespace DevZapusk
         // ---------- откуда брать данные ----------
         void Istochnik()
         {
-            int i = gde.SelectedIndex; vyvod.Visible = i == 1 || i == 2; shturm.Visible = i == 0 || i == 3; sost.Invalidate();
+            int i = gde.SelectedIndex; vyvod.Visible = i == 1 || i == 2; kak.Visible = i == 0 || i == 3; sost.Invalidate();
             if (i == istKod && ist != null) return;
             if (i == 1 && b == null) { MessageBox.Show(this, "Закройте это окно, выберите базу в списке и откройте ИИ снова.", Text); gde.SelectedIndex = 0; return; }
             if (i == 1 && b.IsSql) { MessageBox.Show(this, "Эту SQL-базу держит только сервер ibsrv, по COM её не прочитать. Подключитесь к ней по OData: адрес есть в окне «Публикация».", Text); gde.SelectedIndex = 0; return; }
@@ -341,17 +355,17 @@ namespace DevZapusk
             var kart = vl.Where(EtoKart).ToList(); var fajl = vl.Where(x => !EtoKart(x)).ToList(); if (v.Length < 2) v = kart.Count > 0 ? "Что на картинке? Если это ошибка, как её исправить?" : "Разберите приложенные файлы.";
             var x0 = c.R.LastOrDefault(x => x.Zanyato > 0); // контекст почти полон - сначала сжимаем начало разговора
             if (x0 != null && !x0.Szhato && x0.Kontekst > 0 && x0.Zanyato > x0.Kontekst * .8 && c.R.Count(x => !x.Szhato && x.O != "") > 1) { Szhat(Sprosit); return; }
-            var r = new Replika { Vremya = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), V = v, Kart = kart.Select(Path.GetFileName).ToList(), Fajly = fajl.Select(Path.GetFileName).ToList(), Rezhim = bz ? "база" : (shturm.Checked ? "штурм" : "вопрос") + (i == 3 ? ", файлы" : "") };
+            var r = new Replika { Vremya = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), V = v, Kart = kart.Select(Path.GetFileName).ToList(), Fajly = fajl.Select(Path.GetFileName).ToList(), Rezhim = bz ? "база" : new[] { "вопрос", "штурм", "оркестратор" }[kak.SelectedIndex] + (i == 3 ? ", файлы" : "") };
             if (c.R.Count == 0) { chat.Clear(); if (c.Nazvanie == "Новый чат") { string n = Regex.Replace(v, @"\s+", " "); c.Nazvanie = zag.Text = n.Length > 60 ? n.Substring(0, 60).TrimEnd() + "..." : n; } }
-            vvod.Clear(); Ubrat(); Vopros(r); bool sov = shturm.Checked, tb = vyvod.Checked; string konf = platform == null ? "" : "1С " + Core.Title(platform);
-            var z = new Dictionary<string, object> { { "model", modeli.Count > 0 ? Js.Str(modeli[Math.Max(0, model.SelectedIndex)], "imya") : "" }, { "usilie", new[] { "net", "low", "high" }[usilie.SelectedIndex] }, { "istoriya", c.Istoriya(!bz) }, { "zhurnal", IiSoglasie.Zhurnal }, { "versiya", Versiya.Nomer }, { "kontekst", konf } };
+            vvod.Clear(); Ubrat(); Vopros(r); int rez = kak.SelectedIndex; bool sov = rez > 0, tb = vyvod.Checked; string konf = platform == null ? "" : "1С " + Core.Title(platform);
+            var z = new Dictionary<string, object> { { "model", model.SelectedIndex >= 0 && model.SelectedIndex < modeli.Count ? Js.Str(modeli[model.SelectedIndex], "imya") : "" }, { "usilie", new[] { "net", "low", "high" }[usilie.SelectedIndex] }, { "istoriya", c.Istoriya(!bz) }, { "zhurnal", IiSoglasie.Zhurnal }, { "versiya", Versiya.Nomer }, { "kontekst", konf } };
             var u = upr = new Router.Upravlenie(); c.R.Add(r); var nach = DateTime.Now; bool nachat = false;
             Action<Dictionary<string, object>> sob = d =>
             {
                 string k = Js.Str(d, "k"), h = Js.Str(d, "hod"), du = Js.Str(d, "dumaet"); if (h != "") Hod(h); if (du != "") Hod("Модель думает, написала себе " + Tys(int.Parse(du)) + " знаков...");
                 if (k != "") Pokaz(() => { if (u.Ostanovlen) return; if (!nachat) { nachat = true; hod.Text = "Отвечает..."; Shapka("ИИ", Color.FromArgb(0, 128, 60)); } Dopisat(k); });
             };
-            Rabota(sov && !bz ? "Мозговой штурм: спрашиваю три раза у двух моделей..." : "Думаю...", () =>
+            var gol = Golosa(z, sov); bool svoj = Svoya() != null; Rabota(bz ? "Думаю..." : rez == 1 ? "Мозговой штурм..." : rez == 2 ? "Оркестратор: составляю план..." : "Думаю...", () =>
             {
                 try
                 {
@@ -373,13 +387,19 @@ namespace DevZapusk
                         foreach (var f in vb.Where(im.Contains)) { string imya = Regex.Replace(f, @" \(\d+ КБ\)$", ""); r.Fajly.Add(imya); fl.Add(Fajl(imya, Path.Combine(papka, imya), vb.Count)); }
                     }
                     if (fl.Count > 5) fl = fl.Take(5).ToList();
-                    z["rezhim"] = sov ? "sovet" : "bystro"; z["vopros"] = v; z["fajly"] = fl; z["kartinki"] = r.Kart.Select(k => Kartinka.Dannye(Path.Combine(c.PapkaKart, k))).Where(k => k != null).ToList();
-                    var o = Router.Potok(z, sob, u); r.O = Js.Str(o, "otvet"); Uchest(r, new List<Dictionary<string, object>> { o }); var ml = Js.Spisok(o, "modeli"); if (sov && ml.Count > 1) r.Model = string.Join(" + ", ml.Where(m => !m.StartsWith("итог")).GroupBy(m => m).Select(g => g.Key + (g.Count() > 1 ? " ×" + g.Count() : ""))) + ", " + ml.Last();
+                    z["vopros"] = v; z["fajly"] = fl; z["kartinki"] = r.Kart.Select(k => Kartinka.Dannye(Path.Combine(c.PapkaKart, k))).Where(k => k != null).ToList();
+                    if (rez == 1 && gol.Count == 1 || rez == 0 && !svoj) // всё на нашем роутере: он сам проводит штурм
+                    {
+                        z["rezhim"] = sov ? "sovet" : "bystro"; var o = Router.Potok(z, sob, u); r.O = Js.Str(o, "otvet"); Uchest(r, new List<Dictionary<string, object>> { o }); var ml = Js.Spisok(o, "modeli"); if (sov && ml.Count > 1) r.Model = string.Join(" + ", ml.Where(m => !m.StartsWith("итог")).GroupBy(m => m).Select(g => g.Key + (g.Count() > 1 ? " ×" + g.Count() : ""))) + ", " + ml.Last(); return;
+                    }
+                    z["zhurnal_v_konce"] = z["zhurnal"]; z["zhurnal"] = false; var pl = new List<string>(); var vs = rez == 0 ? new List<Dictionary<string, object>> { gol[0].Sprosit("", v, fl.Count > 0 ? fl : null, sob, u) } : rez == 1 ? Dirizher.Shturm(gol, v, z, sob, u) : Dirizher.Orkestr(gol, v, z, sob, u, pl); r.Plan = string.Join("\n", pl);
+                    r.O = Js.Str(vs.Last(), "otvet"); Uchest(r, vs); if (vs.Count > 1) r.Model = string.Join(" + ", vs.Take(vs.Count - 1).Select(Kto).GroupBy(m => m).Select(g => g.Key + (g.Count() > 1 ? " ×" + g.Count() : ""))) + ", итог: " + Kto(vs.Last());
                 }
                 catch (Exception ex) { r.Osh = u.Ostanovlen ? "Остановлено." : ex.Message; if (u.Tekst.Length > 0) r.O = u.Tekst.ToString() + "\n\n[ответ не закончен]"; }
                 finally { r.Sek = Math.Round((DateTime.Now - nach).TotalSeconds, 1); r.Router = u.Kto; }
             }, null, () => { upr = null; try { c.Sohranit(); } catch (Exception ex) { hod.Text = "Чат не сохранился: " + ex.Message; } if (nachat) Otkryt(c); else Otvet(r); vse = Chat.Vse(); Filtr(); Knopki(); sost.Invalidate(); hod.Text = r.Osh == "" ? "Готово за " + (int)r.Sek + " с. ИИ ошибается, проверяйте важное." : r.Osh == "Остановлено." ? r.Osh : "Не получилось."; });
         }
+        static string Kto(Dictionary<string, object> o) { object s; return o.TryGetValue("stat", out s) && s is Dictionary<string, object> ? Js.Str((Dictionary<string, object>)s, "model") : ""; }
         static object Fajl(string imya, string put, int n) { return new Dictionary<string, object> { { "imya", imya }, { "tekst", Otchet.Skryt(Fajly.Prochitat(put, 56000 / Math.Max(1, n))) } }; }
         static void Uchest(Replika r, List<Dictionary<string, object>> l)
         {
@@ -426,7 +446,7 @@ namespace DevZapusk
         void Otvet(Replika r)
         {
             if (r.Szhato) { Kusok("Начало разговора сжато, ИИ помнит такой пересказ", r.O, Color.DimGray); return; }
-            if (r.O != "") Kusok("ИИ", r.O, Color.FromArgb(0, 128, 60)); if (r.Zapros != "") Kusok("Запрос", r.Zapros, Color.DimGray); if (r.Osh != "" ) Kusok(r.Osh == "Остановлено." ? "Остановлено" : "Не получилось", r.Osh, Color.Firebrick);
+            if (r.Plan != "") Kusok("План оркестратора", r.Plan, Color.DimGray); if (r.O != "") Kusok("ИИ", r.O, Color.FromArgb(0, 128, 60)); if (r.Zapros != "") Kusok("Запрос", r.Zapros, Color.DimGray); if (r.Osh != "" ) Kusok(r.Osh == "Остановлено." ? "Остановлено" : "Не получилось", r.Osh, Color.Firebrick);
             if (r.O != "") { chat.SelectionStart = Math.Max(0, chat.TextLength - 1); chat.SelectionFont = new Font("Segoe UI", 8.5f); chat.SelectionColor = Ser; chat.SelectedText = Podpis(r) + "\n"; }
             if (r.Kolonki.Count > 0) Tabl(new Tablica { Kolonki = r.Kolonki, Stroki = r.Stroki }); chat.Vniz();
         }
