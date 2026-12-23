@@ -3,6 +3,7 @@
   {
    "name": "1c-bazy-na-pk-klienta",
    "vid": "navyk",
+   "title": "Базы 1С на компьютере клиента",
    "avtor": "oblako.tech",
    "file": "skills/1c-bazy-na-pk-klienta/SKILL.md",
    "files": [
@@ -15,6 +16,7 @@
   {
    "name": "1c-bezopasnost-mosta",
    "vid": "navyk",
+   "title": "Безопасность: ИИ и живая база 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-bezopasnost-mosta/SKILL.md",
    "files": [
@@ -27,6 +29,7 @@
   {
    "name": "1c-buhuchet-riski",
    "vid": "navyk",
+   "title": "Налоговые риски и ошибки учёта в базах 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-buhuchet-riski/SKILL.md",
    "files": [
@@ -39,6 +42,7 @@
   {
    "name": "1c-com-po-ssh",
    "vid": "navyk",
+   "title": "COM-скрипты к 1С по SSH",
    "avtor": "oblako.tech",
    "file": "skills/1c-com-po-ssh/SKILL.md",
    "files": [
@@ -51,6 +55,7 @@
   {
    "name": "1c-com-zaprosy",
    "vid": "navyk",
+   "title": "COM и запросы 1С — как у нас принято",
    "avtor": "oblako.tech",
    "file": "skills/1c-com-zaprosy/SKILL.md",
    "files": [
@@ -63,6 +68,7 @@
   {
    "name": "1c-ep-kriptopro-markirovka",
    "vid": "navyk",
+   "title": "ЭП, КриптоПро, маркировка и касса в 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-ep-kriptopro-markirovka/SKILL.md",
    "files": [
@@ -75,6 +81,7 @@
   {
    "name": "1c-ishodniki",
    "vid": "navyk",
+   "title": "Исходники 1С по XML-выгрузке",
    "avtor": "oblako.tech",
    "file": "skills/1c-ishodniki/SKILL.md",
    "files": [
@@ -126,6 +133,7 @@
   {
    "name": "1c-obnovlenie-bez-obnovlyatora",
    "vid": "navyk",
+   "title": "Обновление базы 1С без Обновлятора",
    "avtor": "oblako.tech",
    "file": "skills/1c-obnovlenie-bez-obnovlyatora/SKILL.md",
    "files": [
@@ -138,6 +146,7 @@
   {
    "name": "1c-obnovlyator-bazy",
    "vid": "navyk",
+   "title": "Базы клиентов и Обновлятор",
    "avtor": "oblako.tech",
    "file": "skills/1c-obnovlyator-bazy/SKILL.md",
    "files": [
@@ -150,6 +159,7 @@
   {
    "name": "1c-obrabotki-pisat",
    "vid": "navyk",
+   "title": "",
    "avtor": "oblako.tech",
    "file": "skills/1c-obrabotki-pisat/SKILL.md",
    "files": [
@@ -162,6 +172,7 @@
   {
    "name": "1c-odata-konfiguracii",
    "vid": "navyk",
+   "title": "Типовые конфигурации 1С: что за программа и откуда цифры",
    "avtor": "oblako.tech",
    "file": "skills/1c-odata-konfiguracii/SKILL.md",
    "files": [
@@ -174,6 +185,7 @@
   {
    "name": "1c-onescript-obnovlyator",
    "vid": "navyk",
+   "title": "OneScript для Обновлятора и прогонов по базам",
    "avtor": "oblako.tech",
    "file": "skills/1c-onescript-obnovlyator/SKILL.md",
    "files": [
@@ -186,6 +198,7 @@
   {
    "name": "1c-perenos-dannyh",
    "vid": "navyk",
+   "title": "Перенос и синхронизация данных между базами 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-perenos-dannyh/SKILL.md",
    "files": [
@@ -198,6 +211,7 @@
   {
    "name": "1c-pravila-raboty",
    "vid": "navyk",
+   "title": "Правила работы с базами 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-pravila-raboty/SKILL.md",
    "files": [
@@ -210,6 +224,7 @@
   {
    "name": "1c-proverka-bazy",
    "vid": "navyk",
+   "title": "Проверка базы 1С (репозиторий 1c-base-check)",
    "avtor": "oblako.tech",
    "file": "skills/1c-proverka-bazy/SKILL.md",
    "files": [
@@ -222,6 +237,7 @@
   {
    "name": "1c-server-klaster",
    "vid": "navyk",
+   "title": "Сервер 1С и SQL — как у нас принято",
    "avtor": "oblako.tech",
    "file": "skills/1c-server-klaster/SKILL.md",
    "files": [
@@ -234,6 +250,7 @@
   {
    "name": "1c-tipovye-zadachi",
    "vid": "navyk",
+   "title": "Типовые задачи по 1С: что клиент пишет и что делать",
    "avtor": "oblako.tech",
    "file": "skills/1c-tipovye-zadachi/SKILL.md",
    "files": [
@@ -246,6 +263,7 @@
   {
    "name": "1c-uchet-recepty",
    "vid": "navyk",
+   "title": "Учётные рецепты 1С — как чинить",
    "avtor": "oblako.tech",
    "file": "skills/1c-uchet-recepty/SKILL.md",
    "files": [
@@ -258,6 +276,7 @@
   {
    "name": "1c-ut-cifry-chestno",
    "vid": "navyk",
+   "title": "Цифры из 1С:УТ — честно",
    "avtor": "oblako.tech",
    "file": "skills/1c-ut-cifry-chestno/SKILL.md",
    "files": [
@@ -270,6 +289,7 @@
   {
    "name": "1c-ut-odata-chtenie",
    "vid": "navyk",
+   "title": "Чтение 1С:УТ 11 через OData",
    "avtor": "oblako.tech",
    "file": "skills/1c-ut-odata-chtenie/SKILL.md",
    "files": [
@@ -282,6 +302,7 @@
   {
    "name": "1c-zaprosy-grabli",
    "vid": "navyk",
+   "title": "Запросы 1С — грабли",
    "avtor": "oblako.tech",
    "file": "skills/1c-zaprosy-grabli/SKILL.md",
    "files": [
@@ -294,6 +315,7 @@
   {
    "name": "1c-zhurnal-registracii",
    "vid": "navyk",
+   "title": "Журнал регистрации 1С",
    "avtor": "oblako.tech",
    "file": "skills/1c-zhurnal-registracii/SKILL.md",
    "files": [
@@ -306,6 +328,7 @@
   {
    "name": "issledovanie-ibsrv",
    "vid": "issledovanie",
+   "title": "ibsrv: что проверили делом",
    "avtor": "oblako.tech",
    "file": "skills/issledovanie-ibsrv/SKILL.md",
    "files": [
@@ -318,6 +341,7 @@
   {
    "name": "issledovanie-ii-i-cifry-1c",
    "vid": "issledovanie",
+   "title": "ИИ и цифры из 1С: где верно, где нет",
    "avtor": "oblako.tech",
    "file": "skills/issledovanie-ii-i-cifry-1c/SKILL.md",
    "files": [
@@ -330,6 +354,7 @@
   {
    "name": "issledovanie-routery-iz-rossii",
    "vid": "issledovanie",
+   "title": "Роутеры ИИ: кто открывается из России",
    "avtor": "oblako.tech",
    "file": "skills/issledovanie-routery-iz-rossii/SKILL.md",
    "files": [
@@ -342,6 +367,7 @@
   {
    "name": "issledovanie-skolko-agentov-nuzhno",
    "vid": "issledovanie",
+   "title": "Сколько агентов нужно",
    "avtor": "oblako.tech",
    "file": "skills/issledovanie-skolko-agentov-nuzhno/SKILL.md",
    "files": [
@@ -354,6 +380,7 @@
   {
    "name": "kopiya-bazy-1c",
    "vid": "navyk",
+   "title": "Копия базы перед изменением",
    "avtor": "oblako.tech",
    "file": "skills/kopiya-bazy-1c/SKILL.md",
    "files": [
@@ -366,6 +393,7 @@
   {
    "name": "orkestrator",
    "vid": "komanda",
+   "title": "Оркестратор",
    "avtor": "oblako.tech",
    "file": "skills/orkestrator/SKILL.md",
    "files": [
@@ -378,6 +406,7 @@
   {
    "name": "podelitsya-navykom",
    "vid": "komanda",
+   "title": "Записать навык и поделиться",
    "avtor": "oblako.tech",
    "file": "skills/podelitsya-navykom/SKILL.md",
    "files": [
@@ -390,6 +419,7 @@
   {
    "name": "shturm",
    "vid": "komanda",
+   "title": "Мозговой штурм",
    "avtor": "oblako.tech",
    "file": "skills/shturm/SKILL.md",
    "files": [
