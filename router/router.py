@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-# Роутер ИИ с советом моделей. Только стандартный Python.
-# Слушает только 127.0.0.1. Снаружи перед ним nginx: он ставит X-Real-IP и сертификат, пример в nginx.conf.
+# Роутер ИИ с советом моделей для «ibsrv Запуск 1С» (40741-40742, Михаил, 23.12.2026). Только стандартный Python.
+# Стоит в Германии (ii-eu.oblako.tech) и запасной копией на московских входах ii и ii2.oblako.tech, слушает 127.0.0.1.
+# Снаружи его не видно: вход - nginx в Москве, Германия сама держит к нему обратный туннель.
 #   POST /ii {"vopros": "...", "istoriya": [{"v": "...", "o": "..."}], "rezhim": "bystro" | "sovet", "kontekst": "1С 8.3.27, БП 3.0"}
 #   -> {"otvet": "...", "modeli": ["..."], "sek": 5.1}
 # Чтение базы. Роутер к базе не ходит: он только пишет запрос, выполняет его программа или расширение у человека (COM, 1С, OData).
@@ -271,7 +272,7 @@ def fajly(z, h):
     if len(v) < 3 or not im: raise ValueError("нужны vopros и imena")
     t, m = kaskad([{"role": "system", "content": "Человек задал вопрос и показал список файлов из своей папки. Выбери до 5 файлов, которые надо прочитать, чтобы ответить. Бери имена только из списка, без изменений и целиком. "
         "Ни один не нужен - верни пустой список. Ответ только JSON: {\"fajly\": [\"...\"]}"}, {"role": "user", "content": "ВОПРОС: %s\n\nСПИСОК:\n%s" % (v, "\n".join(im))}], 0, 600, h)
-    est = set(im); return {"fajly": [n for n in iz_json(t).get("fajly", []) if n in est][:5], "modeli": [m["model"]]}
+    fv = [str(x) for x in iz_json(t).get("fajly", []) if x]; return {"fajly": [n for n in im if any(n == x or n.startswith(x + " (") for x in fv)][:5], "modeli": [m["model"]]}
 YAZYK = {"1c": "Напиши один запрос на языке запросов 1С, он только читает. Начинай с ВЫБРАТЬ ПЕРВЫЕ 200 (меньше, если просят). Бери только таблицы и поля из описания. "
   "Параметров с & не используй: даты пиши как ДАТАВРЕМЯ(2026, 1, 31, 23, 59, 59), значения перечислений как ЗНАЧЕНИЕ(Перечисление.Имя.Значение). Период виртуальной таблицы это её аргументы: "
   "РегистрНакопления.Имя.Остатки(ДАТАВРЕМЯ(2026, 12, 31, 23, 59, 59), ), поля Остатков - <Ресурс>Остаток, Оборотов - <Ресурс>Оборот, <Ресурс>Приход, <Ресурс>Расход. У регистра бухгалтерии поля Остатков: Счет, Субконто1..3, Организация, СуммаОстатокДт, СуммаОстатокКт; "
@@ -324,6 +325,7 @@ def agent_otkryt(z, ip):  # выбираем живого поставщика; 
     osh = []
     ps = [p for p in CFG["postavshchiki"] if p.get("agent")]; im = str(z.get("model") or "")
     if any(isinstance(m, dict) and isinstance(m.get("content"), list) and any(isinstance(c, dict) and c.get("type") == "image_url" for c in m["content"]) for m in z["messages"]): ps = [p for p in ps if p.get("kartinki")]
+    ps = [p for p in ps if p.get("agent_imya", "ii-agent") in (im, "ii-agent")]  # Pro может подменить Flash, а Flash на Pro не меняем: он в разы дороже
     for p in sorted(ps, key=lambda p: p.get("agent_imya", "ii-agent") != im):  # выбранная модель первой, упала - следующая
         if pauza.get(p["imya"], 0) > time.time() or schet(p["imya"]) >= p.get("v_den", 50): osh.append(p["imya"] + ": занят"); continue
         m = re.search(p.get("klyuch_vid", r"\S{20,}"), pathlib.Path(p["klyuch"]).read_text("utf-8-sig"))
@@ -370,7 +372,7 @@ class R(http.server.BaseHTTPRequestHandler):
         except (ConnectionError, BrokenPipeError): return
         except Exception as e:
             if nachat: zhurnal("агент оборвался: %s" % e); return
-            kod, t = (429, "На сегодня бесплатный ИИ для вашего адреса закончился. Завтра снова заработает. Продолжить сейчас: в программе ИИ-Агент кнопка «Роутеры», там другой ИИ без ключа или со своим ключом.") if isinstance(e, Limit) else (429, "Бесплатный ИИ на сегодня закончился для всех. Он заработает после 03:00 по Москве.") if isinstance(e, Potolok) else (400, str(e)) if isinstance(e, ValueError) else (503, "ИИ сейчас занят. Повторите через минуту.")
+            kod, t = (429, "На сегодня бесплатный ИИ для вашего адреса закончился. Завтра снова заработает. Продолжить сейчас: в программе ИИ-Агент кнопка «Роутеры», там другой ИИ: со своим ключом на любые вопросы, без ключа на короткие.") if isinstance(e, Limit) else (429, "Бесплатный ИИ на сегодня закончился для всех. Он заработает после 03:00 по Москве.") if isinstance(e, Potolok) else (400, str(e)) if isinstance(e, ValueError) else (503, "ИИ сейчас занят. Повторите через минуту.")
             if kod == 503: zhurnal("агент ОШИБКА %s" % e)
             self.otvet(kod, {"error": {"message": t, "type": "limit" if kod == 429 else "error", "code": kod}})
     def otvet(self, kod, o):
@@ -412,8 +414,8 @@ class R(http.server.BaseHTTPRequestHandler):
                     except Exception as e: zhurnal("журнал качества: %s" % e)
         except Stop: zhurnal("человек остановил ответ"); return
         except (ConnectionError, BrokenPipeError): return
-        except Limit: kod, o = 429, {"oshibka": "На сегодня бесплатные вопросы с вашего адреса закончились. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там есть ИИ без ключа. Наш заработает завтра."}
-        except Potolok: kod, o = 429, {"oshibka": "Бесплатный ИИ на сегодня исчерпан для всех. Он снова заработает после 03:00 по Москве. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там есть ИИ без ключа."}; zhurnal("СТОП: дневной потолок")
+        except Limit: kod, o = 429, {"oshibka": "На сегодня бесплатные вопросы с вашего адреса закончились. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там другой ИИ: со своим ключом на любые вопросы, без ключа на короткие. Наш заработает завтра."}
+        except Potolok: kod, o = 429, {"oshibka": "Бесплатный ИИ на сегодня исчерпан для всех. Он снова заработает после 03:00 по Москве. Продолжить сейчас: кнопка «Роутеры: кто есть кто», там другой ИИ: со своим ключом на любые вопросы, без ключа на короткие."}; zhurnal("СТОП: дневной потолок")
         except ValueError as e: kod, o = 400, {"oshibka": str(e)}
         except Oborvano as e: kod, o = 503, {"oshibka": "Ответ оборвался. Спросите ещё раз."}; zhurnal("ОБОРВАЛОСЬ " + str(e))
         except Exception as e: kod, o = 503, {"oshibka": "ИИ сейчас занят. Повторите через минуту."}; zhurnal("ОШИБКА " + str(e))

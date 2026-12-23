@@ -9,7 +9,7 @@ RU = "Российские, оплата в рублях"
 OPLATA = "Платно, по расходу."
 # id, имя, группа, кто это, что внутри, бесплатно ли, исходный код, сайт, где взять ключ
 R = [
-("ovh","OVHcloud",A,"OVHcloud, Франция: крупнейший хостинг Европы.","Qwen3.8-27B и другие открытые модели.","Без ключа: 2 вопроса в минуту. Со своим ключом 400 в минуту, платно.","","https://www.ovhcloud.com/en/public-cloud/ai-endpoints/","https://www.ovhcloud.com/en/public-cloud/ai-endpoints/"),
+("ovh","OVHcloud",A,"OVHcloud, Франция: крупнейший хостинг Европы.","Qwen3.8-27B и другие открытые модели.","Без ключа: 2 коротких вопроса в минуту, до 700 знаков. С ключом всё, платно.","","https://www.ovhcloud.com/en/public-cloud/ai-endpoints/","https://www.ovhcloud.com/en/public-cloud/ai-endpoints/"),
 ("kilo","Kilo Gateway",A,"Kilo: авторы открытого ИИ-программиста Kilo Code.","Сотни моделей. Без ключа только те, где в имени есть free.","Без ключа: бесплатные модели. Вопросы могут записывать, личное не пишите.","https://github.com/Kilo-Org/kilocode","https://kilo.ai/","https://app.kilo.ai/"),
 ("openrouter","OpenRouter",B,"OpenRouter, США: самый известный роутер моделей.","Почти 500 моделей: GPT, Claude, Gemini, DeepSeek, Qwen.","Модели с free в имени: 50 вопросов в день.","","https://openrouter.ai/","https://openrouter.ai/settings/keys"),
 ("huggingface","Hugging Face Router",B,"Hugging Face: главный склад открытых моделей.","Больше 100 открытых моделей у разных поставщиков.",OPLATA,"https://github.com/huggingface/huggingface_hub","https://huggingface.co/docs/inference-providers","https://huggingface.co/settings/tokens"),

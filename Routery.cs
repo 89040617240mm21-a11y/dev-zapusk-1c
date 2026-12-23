@@ -95,10 +95,13 @@ namespace DevZapusk
             }
             if (o.Count == 0) throw new Exception("Роутер ответил, но моделей для разговора в списке нет."); return o;
         }
+        // OVH без ключа принимает до 1000 знаков и отдаёт до 500 единиц вместе с размышлениями: выключаем их, просим короткий ответ, разговор не посылаем (24.12.2026).
+        public const string Korotkij = "Без ключа этот роутер понимает только короткий вопрос, до 700 знаков, без файлов, картинок и базы. Сократите вопрос или выберите другую модель.";
+        public static bool Korotko(Podkl p) { Uri x; return p.Zakryto == "" && Uri.TryCreate(p.Url, UriKind.Absolute, out x) && x.Host.EndsWith(".ovh.net"); }
         // Ответ по кускам. Мысли модели не показываем, только считаем.
-        public static Dictionary<string, object> Chat(Podkl p, ModelR m, List<object> soobsh, int maks, Action<Dictionary<string, object>> sob, Router.Upravlenie u)
+        public static Dictionary<string, object> Chat(Podkl p, ModelR m, List<object> soobsh, int maks, Action<Dictionary<string, object>> sob, Router.Upravlenie u, bool bezMyslej = false)
         {
-            string kl = Katalog.Klyuch(p); var z = new Dictionary<string, object> { { "model", m.Id }, { "messages", soobsh }, { "stream", true }, { "max_tokens", maks } }; if (Regex.IsMatch(p.Url, "api\\.openai\\.com")) { z.Remove("max_tokens"); z["max_completion_tokens"] = maks; }
+            string kl = Katalog.Klyuch(p); var z = new Dictionary<string, object> { { "model", m.Id }, { "messages", soobsh }, { "stream", true }, { "max_tokens", maks } }; if (Regex.IsMatch(p.Url, "api\\.openai\\.com")) { z.Remove("max_tokens"); z["max_completion_tokens"] = maks; } if (Korotko(p)) { z["max_tokens"] = 500; z["reasoning_effort"] = "none"; } else if (bezMyslej && p.Url.Contains("api.deepseek.com")) z["thinking"] = new Dictionary<string, object> { { "type", "disabled" } };
             var telo = Encoding.UTF8.GetBytes(Js.V(z)); var sb = new StringBuilder(); int mysli = 0, vh = 0, vy = 0; string konec = "";
             try
             {
@@ -121,7 +124,8 @@ namespace DevZapusk
             }
             catch (WebException ex) { if (u != null && u.Ostanovlen) throw new Exception("Остановлено."); throw Oshibka(ex, kl); }
             catch (IOException ex) { if (u != null && u.Ostanovlen) throw new Exception("Остановлено."); throw new Exception("Связь с роутером оборвалась: " + ex.Message); }
-            string t = Regex.Replace(sb.ToString(), @"(?s)^\s*<think>.*?</think>", "").Trim(); if (t == "") throw new Exception(konec == "length" ? "Модель потратила весь ответ на размышления. Выберите другую модель." : "Модель прислала пустой ответ.");
+            string t = Regex.Replace(sb.ToString(), @"(?s)^\s*<think>.*?</think>", "").Trim(); if (t == "" && konec == "length" && bezMyslej && maks < 20000) return Chat(p, m, soobsh, 20000, sob, u, true); if (t == "") throw new Exception(konec == "length" ? "Модель потратила весь ответ на размышления. Выберите другую модель." : "Модель прислала пустой ответ.");
+            if (konec == "length") t += "\n\n[Ответ обрезан: " + (Korotko(p) ? "без ключа этот роутер отвечает коротко" : "модель дошла до предела длины") + "]";
             if (vh == 0) vh = telo.Length / 6; if (vy == 0) vy = (sb.Length + mysli) / 3;
             return new Dictionary<string, object> { { "otvet", t }, { "modeli", new List<object> { m.Imya } }, { "stat", new Dictionary<string, object> { { "model", m.Imya + " · " + p.Imya }, { "usilie", "" }, { "vhod", vh }, { "vyhod", vy }, { "rub", 0 }, { "zanyato", vh + vy }, { "kontekst", m.Okno > 0 ? m.Okno : 32000 } } } };
         }

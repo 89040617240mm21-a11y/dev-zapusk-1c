@@ -111,11 +111,11 @@ namespace DevZapusk
     class OtvetBazy { public Tablica T; public string Zapros = "", Poyasnenie = ""; public readonly List<Dictionary<string, object>> Vse = new List<Dictionary<string, object>>(); }
     static class VoprosKBaze
     {
-        public static OtvetBazy Otvet(IIstochnik ist, string vopros, Action<string> hod, Dictionary<string, object> obshee, Router.Upravlenie u)
+        public static OtvetBazy Otvet(IIstochnik ist, string vopros, Action<string> hod, Dictionary<string, object> obshee, Router.Upravlenie u, Func<Dictionary<string, object>, Dictionary<string, object>> kto = null)
         {
             var ot = new OtvetBazy(); Func<string, object[], Dictionary<string, object>> spr = (rz, kv) =>
             {
-                var z = new Dictionary<string, object>(obshee ?? new Dictionary<string, object>()); z["rezhim"] = rz; z["vopros"] = vopros; for (int i = 0; i < kv.Length; i += 2) z[(string)kv[i]] = kv[i + 1]; var o = Router.Potok(z, null, u); ot.Vse.Add(o); return o;
+                var z = new Dictionary<string, object>(obshee ?? new Dictionary<string, object>()); z["rezhim"] = rz; z["vopros"] = vopros; for (int i = 0; i < kv.Length; i += 2) z[(string)kv[i]] = kv[i + 1]; var o = kto != null ? kto(z) : Router.Potok(z, null, u); ot.Vse.Add(o); return o;
             };
             hod("Читаю список таблиц базы..."); var im = ist.Imena(); hod("ИИ выбирает нужные таблицы из " + im.Count + "..."); var ob = Js.Spisok(spr("obekty", new object[] { "imena", im }), "obekty"); string polya = ist.Polya(ob), byl = "", osh = "";
             for (int i = 0; ; i++)

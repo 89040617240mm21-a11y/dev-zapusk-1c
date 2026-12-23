@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.2.0"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.2.1"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -1204,7 +1204,8 @@ namespace DevZapusk
             lock (Core.Videli) foreach (var b in Core.Videli) slova.AddRange(new[] { b.Name, b.FilePath, b.DbServer, b.DbName, b.DbUser });
             foreach (var s in slova.Where(x => !string.IsNullOrEmpty(x)).Distinct().OrderByDescending(x => x.Length)) t = Zamena(t, s);
             t = Regex.Replace(t, "[^\\s@\"]+@[^\\s@\"]+\\.[^\\s@\"]+", "***@***");
-            t = Regex.Replace(t, "(?<![\\d.])(?!127\\.0\\.0\\.1\\b)(?!8\\.)\\d{1,3}(\\.\\d{1,3}){3}(?![\\d.])", "0.0.0.0");
+            t = Regex.Replace(t, "(?<![\\d.])(?!127\\.0\\.0\\.1\\b)(?!8\\.|(?:3\\.[01]|2\\.[0-5]|1\\.6|11\\.[345])\\.)\\d{1,3}(\\.\\d{1,3}){3}(?![\\d.])", "0.0.0.0");
+            t = Regex.Replace(t, "(?<!\\d)(?:\\+?7|8)[\\s(-]*\\d{3}[\\s)-]*\\d{3}[\\s-]*\\d{2}[\\s-]*\\d{2}(?!\\d)", "[телефон]");
             return Regex.Replace(t, "\\d{10,}", m => new string('0', m.Length));
         }
 

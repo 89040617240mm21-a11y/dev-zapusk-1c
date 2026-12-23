@@ -347,14 +347,17 @@ namespace DevZapusk
         }
 
         // ---------- вопрос ----------
+        static readonly HashSet<string> Razresheno = new HashSet<string>(); bool bezSzhatiya;
         void Sprosit()
         {
             string v = vvod.Text.Trim(); int i = gde.SelectedIndex; bool bz = i == 1 || i == 2; if (zanyat || v.Length < 2 && vl.Count == 0) return;
             if (bz && ist == null) { hod.Text = "База ещё не открыта."; return; }
             if (bz && vl.Count > 0) { hod.Text = "К вопросу по базе файлы не приложить. Выберите «Общий вопрос по 1С»."; return; }
+            var sv = Svoya(); // выбран роутер человека: база и файлы уйдут ему, а не нам. Спрашиваем один раз.
+            if ((bz || i == 3) && sv != null && !Razresheno.Contains(sv.Value.Key.Id)) { if (MessageBox.Show(this, "Выбрана модель роутера «" + sv.Value.Key.Imya + "».\r\n\r\nЕму уйдут " + (bz ? "имена таблиц и строки ответа из вашей базы" : "имена и текст файлов из папки") + ". Отправить?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return; Razresheno.Add(sv.Value.Key.Id); }
             var kart = vl.Where(EtoKart).ToList(); var fajl = vl.Where(x => !EtoKart(x)).ToList(); if (v.Length < 2) v = kart.Count > 0 ? "Что на картинке? Если это ошибка, как её исправить?" : "Разберите приложенные файлы.";
             var x0 = c.R.LastOrDefault(x => x.Zanyato > 0); // контекст почти полон - сначала сжимаем начало разговора
-            if (x0 != null && !x0.Szhato && x0.Kontekst > 0 && x0.Zanyato > x0.Kontekst * .8 && c.R.Count(x => !x.Szhato && x.O != "") > 1) { Szhat(Sprosit); return; }
+            bool szhimat = !bezSzhatiya; bezSzhatiya = false; if (szhimat && x0 != null && !x0.Szhato && x0.Kontekst > 0 && x0.Zanyato > x0.Kontekst * .8 && c.R.Count(x => !x.Szhato && x.O != "") > 1) { Szhat(Sprosit); return; }
             var r = new Replika { Vremya = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), V = v, Kart = kart.Select(Path.GetFileName).ToList(), Fajly = fajl.Select(Path.GetFileName).ToList(), Rezhim = bz ? "база" : new[] { "вопрос", "штурм", "оркестратор" }[kak.SelectedIndex] + (i == 3 ? ", файлы" : "") };
             if (c.R.Count == 0) { chat.Clear(); if (c.Nazvanie == "Новый чат") { string n = Regex.Replace(v, @"\s+", " "); c.Nazvanie = zag.Text = n.Length > 60 ? n.Substring(0, 60).TrimEnd() + "..." : n; } }
             vvod.Clear(); Ubrat(); Vopros(r); int rez = kak.SelectedIndex; bool sov = rez > 0, tb = vyvod.Checked; string konf = platform == null ? "" : "1С " + Core.Title(platform);
@@ -371,17 +374,17 @@ namespace DevZapusk
                 {
                     if (bz)
                     {
-                        var ot = VoprosKBaze.Otvet(ist, v, Hod, z, u); Uchest(r, ot.Vse); r.Zapros = ot.Zapros;
+                        var ot = VoprosKBaze.Otvet(ist, v, Hod, z, u, sv == null ? (Func<Dictionary<string, object>, Dictionary<string, object>>)null : q0 => SvoiRezhimy.Sprosit(sv.Value, q0, null, u)); Uchest(r, ot.Vse); r.Zapros = ot.Zapros;
                         if (ot.T == null) { r.O = ot.Poyasnenie == "" ? "По этим данным ответить не получилось. Спросите точнее." : ot.Poyasnenie; r.Zapros = ""; return; }
                         r.Kolonki = ot.T.Kolonki; r.Stroki = ot.T.Stroki; r.O = ot.Poyasnenie + "\nСтрок: " + ot.T.Stroki.Count + (ot.T.Obrezana || ot.T.Stroki.Count >= IstochnikCom.Predel ? ". Это предел, в базе может быть больше" : "") + ". Таблица ниже." + (ot.T.Itogi == "" ? "" : "\nИтого: " + ot.T.Itogi);
-                        if (tb && ot.T.Stroki.Count > 0) { Hod("ИИ делает выводы по таблице..."); var q = new Dictionary<string, object>(z); q.Remove("istoriya"); q["rezhim"] = "obyasnit"; q["vopros"] = v; q["zapros"] = ot.Zapros; q["tablica"] = (ot.T.Itogi == "" ? "" : "ИТОГО ПО ВСЕМ СТРОКАМ: " + ot.T.Itogi + "\n") + ot.T.Tekst(11000); var w = Router.Potok(q, sob, u); Uchest(r, new List<Dictionary<string, object>> { w }); r.O += "\n\nВыводы: " + Js.Str(w, "otvet"); }
+                        if (tb && ot.T.Stroki.Count > 0) { Hod("ИИ делает выводы по таблице..."); var q = new Dictionary<string, object>(z); q.Remove("istoriya"); q["rezhim"] = "obyasnit"; q["vopros"] = v; q["zapros"] = ot.Zapros; q["tablica"] = (ot.T.Itogi == "" ? "" : "ИТОГО ПО ВСЕМ СТРОКАМ: " + ot.T.Itogi + "\n") + ot.T.Tekst(11000); var w = sv != null ? SvoiRezhimy.Sprosit(sv.Value, q, sob, u) : Router.Potok(q, sob, u); Uchest(r, new List<Dictionary<string, object>> { w }); r.O += "\n\nВыводы: " + Js.Str(w, "otvet"); }
                         return;
                     }
                     var fl = new List<object>(); foreach (var f in fajl) fl.Add(Fajl(Path.GetFileName(f), f, fajl.Count));
                     if (i == 3)
                     {
                         Hod("Смотрю список файлов..."); var im = Fajly.Spisok(papka); if (im.Count == 0) throw new Exception("В папке нет текстовых файлов, которые можно показать ИИ.");
-                        Hod("ИИ выбирает файлы из " + im.Count + "..."); var vb = Js.Spisok(Router.Sprosit("fajly", "vopros", v, "imena", im), "fajly"); bool da = false;
+                        Hod("ИИ выбирает файлы из " + im.Count + "..."); var vb = Js.Spisok(sv != null ? SvoiRezhimy.Sprosit(sv.Value, new Dictionary<string, object> { { "rezhim", "fajly" }, { "vopros", v }, { "imena", im } }, null, u) : Router.Sprosit("fajly", "vopros", v, "imena", im), "fajly"); bool da = false;
                         if (vb.Count > 0) Invoke(new Action(() => da = MessageBox.Show(this, "ИИ просит прочитать:\r\n\r\n" + string.Join("\r\n", vb) + "\r\n\r\nИз большого файла уйдут начало и конец. Отправить?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
                         if (vb.Count > 0 && !da) { r.O = "Файлы не отправлены."; return; }
                         foreach (var f in vb.Where(im.Contains)) { string imya = Regex.Replace(f, @" \(\d+ КБ\)$", ""); r.Fajly.Add(imya); fl.Add(Fajl(imya, Path.Combine(papka, imya), vb.Count)); }
@@ -413,10 +416,11 @@ namespace DevZapusk
         void Stop() { if (upr != null) { upr.Stop(); hod.Text = "Останавливаю..."; } else hod.Text = "Это остановить нельзя, подождите."; }
         void Szhat(Action potom)
         {
-            var r = new Replika { Szhato = true, Vremya = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), V = "Начало разговора сжато", Rezhim = "сжатие" }; string osh = null; var i = c.Istoriya(false);
-            Rabota("Сжимаю начало разговора, чтобы освободить контекст...", () => { var o = Router.Sprosit("szhat", "istoriya", i); r.O = Js.Str(o, "otvet"); Uchest(r, new List<Dictionary<string, object>> { o }); }, e => osh = e, () =>
+            var r = new Replika { Szhato = true, Vremya = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), V = "Начало разговора сжато", Rezhim = "сжатие" }; string osh = null; var i = c.Istoriya(false); var sv = Svoya();
+            Rabota("Сжимаю начало разговора, чтобы освободить контекст...", () => { var o = sv != null ? SvoiRezhimy.Sprosit(sv.Value, new Dictionary<string, object> { { "rezhim", "szhat" }, { "istoriya", i } }, null, null) : Router.Sprosit("szhat", "istoriya", i); r.O = Js.Str(o, "otvet"); Uchest(r, new List<Dictionary<string, object>> { o }); }, e => osh = e, () =>
             {
-                if (osh != null || r.O == "") { hod.Text = "Сжать не вышло: " + osh; return; } c.R.Add(r); try { c.Sohranit(); } catch (IOException) { } Vopros(r); Otvet(r); chat.Vniz(); sost.Invalidate(); hod.Text = "Начало разговора сжато, контекст освобождён."; if (potom != null) potom();
+                // Сжать не вышло, а человек ждёт ответа: спрашиваем без сжатия, лишнее начало разговора роутер отрежет сам.
+                if (osh != null || r.O == "") { hod.Text = "Сжать не вышло: " + osh; if (potom != null) { bezSzhatiya = true; potom(); } return; } c.R.Add(r); try { c.Sohranit(); } catch (IOException) { } Vopros(r); Otvet(r); chat.Vniz(); sost.Invalidate(); hod.Text = "Начало разговора сжато, контекст освобождён."; if (potom != null) potom();
             });
         }
         void Rabota(string t, Action a, Action<string> neVyshlo, Action konec = null)

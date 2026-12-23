@@ -1,5 +1,5 @@
 {
- "obnovleno": "23.12.2026",
+ "obnovleno": "24.12.2026",
  "routery": [
   {
    "id": "ovh",
@@ -7,7 +7,7 @@
    "gruppa": "Без ключа",
    "kto": "OVHcloud, Франция: крупнейший хостинг Европы.",
    "chto": "Qwen3.8-27B и другие открытые модели.",
-   "besplatno": "Без ключа: 2 вопроса в минуту. Со своим ключом 400 в минуту, платно.",
+   "besplatno": "Без ключа: 2 коротких вопроса в минуту, до 700 знаков. С ключом всё, платно.",
    "git": "",
    "sajt": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/",
    "klyuch": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/",
