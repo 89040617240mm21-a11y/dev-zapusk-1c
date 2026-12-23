@@ -1,0 +1,15 @@
+# Ваше имя и контакты в программе. Поменяйте значения справа от знака = и соберите программу (build.ps1)
+# или положите этот файл рядом с готовым exe: тогда пересобирать не нужно. Кодировка UTF-8.
+imya=ИИ-Агент oblako.tech
+telefon=+7-904-061-7240
+whatsapp=https://wa.me/79040617240
+telegram=https://t.me/Mixail_1C
+sajt=https://16.oblako.tech/ibsrv/
+github=https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c
+agent=https://16.oblako.tech/ibsrv/agent.html
+server=https://16.oblako.tech/ibsrv/server-rf.html
+stranica=https://vk.ru/mixa_novikov
+# Роутеры ИИ через запятую: не ответил первый, программа спросит следующий. Свой роутер: папка router в исходниках.
+routery=https://ii.oblako.tech/ii,https://ii2.oblako.tech/ii
+# Куда уходит журнал ошибки, когда человек сам нажал «Отправить». Пусто - кнопка только копирует журнал.
+zhurnaly=https://16.oblako.tech/ibsrv-otchet/

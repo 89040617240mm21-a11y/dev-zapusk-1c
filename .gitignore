@@ -1,1 +1,3 @@
 *.exe
+starye/
+__pycache__/

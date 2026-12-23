@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.21"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.1.0"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -403,7 +403,7 @@ namespace DevZapusk
         }
 
         // Файл базы на месте и его не держит другая программа 1С. Иначе - понятная ошибка до запуска сервера.
-        static void Svobodna(Baza b)
+        public static void Svobodna(Baza b)
         {
             string f = Path.Combine(b.FilePath, "1Cv8.1CD");
             if (!File.Exists(f)) throw new Exception("В папке базы нет файла 1Cv8.1CD: " + b.FilePath + "\r\n\r\nПроверьте папку кнопкой «Изменить...».");
@@ -1143,7 +1143,7 @@ namespace DevZapusk
     {
         static string F { get { return Path.Combine(Core.Home, "nastrojka.txt"); } }
         // Platform - релиз (имя папки платформы). Otchety - журнал ошибки: ask - спрашивать, da - отправлять сразу, net - не отправлять
-        public static string Platform = "", OnExit = "ask", Otchety = "ask";
+        public static string Platform = "", OnExit = "ask", Otchety = "ask", Kopii = "";
         public static bool BezIbsrv; // базы открывает обычная 1С, автономный сервер не нужен
         public static void Load()
         {
@@ -1155,12 +1155,12 @@ namespace DevZapusk
                     int i = l.IndexOf('='); if (i < 0) continue;
                     string k = l.Substring(0, i).Trim().TrimStart('﻿'), v = l.Substring(i + 1).Trim();
                     if (k == "platforma") Platform = v.Contains("\\") ? Path.GetFileName(v) : v;
-                    else if (k == "vyhod") OnExit = v; else if (k == "otchety") Otchety = v; else if (k == "rezhim") BezIbsrv = v == "bez_ibsrv";
+                    else if (k == "vyhod") OnExit = v; else if (k == "otchety") Otchety = v; else if (k == "kopii") Kopii = v; else if (k == "rezhim") BezIbsrv = v == "bez_ibsrv";
                 }
             }
             catch { }
         }
-        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit, "otchety=" + Otchety, "rezhim=" + (BezIbsrv ? "bez_ibsrv" : "ibsrv") }, new UTF8Encoding(true)); }
+        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit, "otchety=" + Otchety, "kopii=" + Kopii, "rezhim=" + (BezIbsrv ? "bez_ibsrv" : "ibsrv") }, new UTF8Encoding(true)); }
     }
 
     // ---------- журнал ошибки разработчику ----------
@@ -1168,7 +1168,7 @@ namespace DevZapusk
     // Перед отправкой имена и пути баз, пользователи, серверы, адреса и пароли закрываются (Skryt), человек видит весь текст.
     static class Otchet
     {
-        public const string Adres = "https://16.oblako.tech/ibsrv-otchet/";
+        public static readonly string Adres = Brend.Zhurnaly;
         static string Avariya { get { return Path.Combine(Core.Home, "avariya.txt"); } }
 
         // Прячем буквы, но оставляем вид строки: по нему видно кириллицу, пробелы и длину пути.
@@ -1298,7 +1298,7 @@ namespace DevZapusk
         public OshibkaOkno(string oshibka, string otchet)
         {
             tekst = otchet;
-            Text = oshibka == null ? "Сообщить об ошибке" : Versiya.Imya; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None;
+            Text = oshibka == null ? "Сообщить об ошибке" : Versiya.Okno; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent;
             Font = new Font("Segoe UI", 9f); BackColor = Color.White; const int w = 496; int y = 12;
             string zag = oshibka ?? "Опишите, что не получилось. Вместе с сообщением уйдёт журнал программы.";
@@ -1347,19 +1347,19 @@ namespace DevZapusk
     // Активная ссылка на открытый проект GitHub: щелчок открывает браузер.
     static class Ssylka
     {
-        public const string Git = "https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c";
-        public const string Url = "https://16.oblako.tech/ibsrv/";
+        public static readonly string Git = Brend.Git;
+        public static readonly string Url = Brend.Sajt;
         public const string Skachat83 = "https://releases.1c.ru/project/Platform83";
         public const string Skachat85 = "https://releases.1c.ru/project/Platform85";
         public const string Obnov = "https://helpme1s.ru/obnovlyator-1s-gruppovoe-paketnoe-obnovlenie-vsex-baz-za-odin-raz";
         public const string Bekap = "https://helpme1s.ru/bekuper-1s-rezervnye-kopii-buxgalterii";
-        public const string Tel = "+7-904-061-7240";
-        public const string Agent = Url + "agent.html";
-        public const string ServerRf = Url + "server-rf.html";
+        public static readonly string Tel = Brend.Tel;
+        public static readonly string Agent = Brend.Agent;
+        public static readonly string ServerRf = Brend.Server;
         public const string Top = "https://16.oblako.tech/pereplata/";
-        public const string Vk = "https://vk.ru/mixa_novikov";
-        public const string WhatsApp = "https://wa.me/79040617240";
-        public const string Telegram = "https://t.me/Mixail_1C";
+        public static readonly string Vk = Brend.Stranica;
+        public static readonly string WhatsApp = Brend.WhatsApp;
+        public static readonly string Telegram = Brend.Telegram;
         // У MAX нет ссылки на чат по номеру телефона, поэтому копируем номер.
         public static void Max(IWin32Window w)
         {
@@ -1472,22 +1472,22 @@ namespace DevZapusk
         DateTime stamp;
         List<Baza> bases = new List<Baza>();
         List<string> platforms = Core.Platforms();
-        Button bEnt, bDes, bPub, bStop, bEdit, bDel, bRezh;
+        Button bEnt, bDes, bPub, bStop, bEdit, bDel, bRezh, bKop;
         bool busy;
 
         public Glavnoe()
         {
-            Text = Versiya.Imya;
+            Text = Versiya.Okno;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(818, 479);
-            MinimumSize = new Size(834, 518);
+            ClientSize = new Size(818, 520);
+            MinimumSize = new Size(834, 559);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var cap = new Label { Text = "Информационные базы", Left = 9, Top = 5, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
             // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
-            var ramka = new Panel { Left = 12, Top = 26, Width = 340, Height = 315, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+            var ramka = new Panel { Left = 12, Top = 26, Width = 340, Height = 356, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
             list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
@@ -1512,26 +1512,29 @@ namespace DevZapusk
             list.Font = new Font("Segoe UI", 9.5f);
             list.DoubleClick += (s, e) => Go(false);
 
-            conn.Left = 10; conn.Top = 346; conn.Width = 342; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            status.Left = 10; status.Top = 364; status.Width = 342; status.AutoEllipsis = true; status.Height = 32; status.ForeColor = Color.FromArgb(110, 60, 170);
+            conn.Left = 10; conn.Top = 387; conn.Width = 342; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            status.Left = 10; status.Top = 405; status.Width = 342; status.AutoEllipsis = true; status.Height = 32; status.ForeColor = Color.FromArgb(110, 60, 170);
             status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            warn.Left = 10; warn.Top = 399; warn.Width = 342; warn.Height = 48; warn.ForeColor = Color.Firebrick;
+            warn.Left = 10; warn.Top = 440; warn.Width = 342; warn.Height = 48; warn.ForeColor = Color.Firebrick;
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             // Реклама ИИ-агента и контакты, справа под кнопками.
-            var rek = new Panel { Left = 366, Top = 353, Width = 440, Height = 88, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var rek = new Panel { Left = 366, Top = 382, Width = 440, Height = 100, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             var fiol = Color.FromArgb(110, 60, 170);
-            rek.Controls.Add(new Label { Text = "ИИ-агент для 1С", Left = 8, Top = 4, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
-            rek.Controls.Add(new Label { Text = "Вносит документы по фото, ищет ошибки, сверяет налоги, присылает отчёты по деньгам и долгам.", Left = 10, Top = 27, Width = 298, Height = 34 });
-            var bAg = new Button { Text = "Подробнее", Left = 314, Top = 28, Width = 118, Height = 28, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            bAg.Click += (s, e) => Ssylka.Otkryt(Ssylka.Agent); Ikonki.Na(bAg, "robot"); rek.Controls.Add(bAg);
-            var tel = new Label { Text = "Все вопросы: " + Ssylka.Tel, Left = 10, Top = 65, AutoSize = true, Font = new Font(Font, FontStyle.Bold) }; rek.Controls.Add(tel);
+            try { rek.Controls.Add(new PictureBox { Left = 6, Top = 5, Width = 66, Height = 66, SizeMode = PictureBoxSizeMode.Zoom, Image = Image.FromStream(typeof(Glavnoe).Assembly.GetManifestResourceStream("maskot.png")) }); } catch { }
+            rek.Controls.Add(new Label { Text = Brend.Imya, Left = 78, Top = 4, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
+            rek.Controls.Add(new Label { Text = "Бесплатно отвечает на вопросы по 1С, читает базу и файлы.", Left = 80, Top = 27, Width = 212, Height = 34 });
+            var bAg = new Button { Text = "Спросить ИИ", Left = 300, Top = 8, Width = 132, Height = 32, Font = new Font(Font, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            bAg.Click += (s, e) => { var b = Sel(); using (var f = new IiOkno(b, b == null ? null : PlatformaIi(b))) f.ShowDialog(this); RefreshState(); }; Ikonki.Na(bAg, "robot"); rek.Controls.Add(bAg);
+            var podr = new LinkLabel { Text = "Личный агент", Left = 326, Top = 46, AutoSize = true, LinkColor = fiol, Visible = Ssylka.Agent != "", Anchor = AnchorStyles.Top | AnchorStyles.Right }; podr.LinkClicked += (s, e) => Ssylka.Otkryt(Ssylka.Agent); rek.Controls.Add(podr);
+            var tel = new Label { Text = "Все вопросы: " + Ssylka.Tel, Left = 10, Top = 77, AutoSize = true, Font = new Font(Font, FontStyle.Bold) }; rek.Controls.Add(tel);
             int lx = 214;
             foreach (var k in new[] { "WhatsApp", "MAX", "Телеграм" })
             {
                 string kan = k;
-                var l = new LinkLabel { Text = k, Left = lx, Top = 65, AutoSize = true, LinkColor = fiol, ActiveLinkColor = Color.FromArgb(150, 90, 210) };
+                var l = new LinkLabel { Text = k, Left = lx, Top = 77, AutoSize = true, LinkColor = fiol, ActiveLinkColor = Color.FromArgb(150, 90, 210) };
                 l.LinkClicked += (s, e) => { if (kan == "MAX") Ssylka.Max(this); else Ssylka.Otkryt(kan == "WhatsApp" ? Ssylka.WhatsApp : Ssylka.Telegram); };
+                l.Visible = kan == "MAX" ? Ssylka.Tel != "" : (kan == "WhatsApp" ? Ssylka.WhatsApp : Ssylka.Telegram) != "";
                 rek.Controls.Add(l); lx += k == "MAX" ? 44 : 72;
             }
 
@@ -1577,18 +1580,22 @@ namespace DevZapusk
             tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
             var brf = Btn("Арендовать сервер", "server", x2, 229, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
             tip.SetToolTip(brf, "Серверы в России и других странах: тарифы и заказ.\r\nСсылка реферальная, скидка 20% на первый заказ.\r\n" + Ssylka.ServerRf);
-            var btop = Btn("Топ ИИ-агентов", "kubok", x, 287, w, (s, e) => Ssylka.Otkryt(Ssylka.Top));
+            var btop = Btn("Топ ИИ-агентов", "kubok", x, 316, w, (s, e) => Ssylka.Otkryt(Ssylka.Top));
             tip.SetToolTip(btop, "Рейтинг ИИ-агентов.\r\n" + Ssylka.Top);
-            var bvk = Btn("ВК разработчика", "vk", x2, 287, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
+            var bvk = Btn("ВК разработчика", "vk", x2, 316, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
             tip.SetToolTip(bvk, "Страница разработчика ВКонтакте.\r\n" + Ssylka.Vk);
-            bRezh = Btn("", "server", x, 316, w, (s, e) => Rezhim(!Opcii.BezIbsrv));
+            bRezh = Btn("", "server", x, 287, w, (s, e) => Rezhim(!Opcii.BezIbsrv));
             tip.SetToolTip(bRezh, "Через ibsrv: базу открывает автономный сервер, есть веб-клиент, OData и публикация.\r\nБез ibsrv: базу открывает обычная 1С с вашей лицензией, ставить ничего не нужно.");
-            var bLic = Btn("Лицензии 1С", "kod", x2, 316, w, (s, e) => { var b = Sel(); using (var f = new Licenzii(b, b == null ? null : Core.PickPlatform(b, Opcii.Platform))) f.ShowDialog(this); });
+            var bLic = Btn("Лицензии 1С", "kod", x2, 287, w, (s, e) => { var b = Sel(); using (var f = new Licenzii(b, b == null ? null : Core.PickPlatform(b, Opcii.Platform))) f.ShowDialog(this); });
             tip.SetToolTip(bLic, "Какие лицензии видны на этом компьютере, базовая база или ПРОФ, работает ли COM.");
+            bKop = Btn("Копия базы...", "disk", x, 345, w, (s, e) => Kopirovat());
+            tip.SetToolTip(bKop, "Копия файловой базы в zip, с проверкой. Хранятся " + Kopiya.Hranit + " последних.\r\nПока идёт копия, в базе работать нельзя.");
+            var bHar = Btn("Агент для компьютера", "robot", x2, 345, w, (s, e) => { using (var f = new HarnessOkno()) f.ShowDialog(this); });
+            tip.SetToolTip(bHar, "DeepSeek Harness с бесплатным ИИ и навыками 1С:\r\nсам читает и пишет файлы, запускает команды.");
             NadpisiRezhima();
-            var bx = Btn("Выход", "dver", x + 440 - 92, 447, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            var bx = Btn("Выход", "dver", x + 440 - 92, 488, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            var git = Ssylka.Make(10, 453, 342); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var git = Ssylka.Make(10, 494, 342); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, ramka, rek, conn, status, warn, link, git });
             if (platforms.Count > 0) status.Text = (Opcii.BezIbsrv ? "Режим без ibsrv: 1С " : "Найден ibsrv: 1С ") + Core.Title(platforms[0]) + (platforms.Count > 1 ? " и ещё " + (platforms.Count - 1) : "") + ".";
             if (platforms.Count == 0) status.Text = Core.PochemuNet().Split('\r')[0];
@@ -1804,6 +1811,29 @@ namespace DevZapusk
             Run(b, (p, pl) => Core.RunClient(b, pl, p, designer));
         }
 
+        // Для чтения по COM годится любая найденная 1С, не только с ibsrv.
+        string PlatformaIi(Baza b) { string p = Core.PickPlatform(b, Opcii.Platform); return p ?? Core.Platforms(false).FirstOrDefault(); }
+        void Kopirovat()
+        {
+            var b = Sel(); if (b == null || busy) return;
+            if (string.IsNullOrEmpty(b.FilePath)) { MessageBox.Show(this, "Копию в zip программа делает только для файловых баз. SQL-базу копируйте средствами SQL Server.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (Core.IsRunning(b))
+            {
+                if (MessageBox.Show(this, "Базу держит её сервер ibsrv. Остановить его и сделать копию? Открытые сеансы закроются, сначала сохраните работу.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                UseWaitCursor = true; try { Core.StopServer(b); } catch (Exception ex) { Err(ex, b); return; } finally { UseWaitCursor = false; }
+            }
+            using (var f = new FolderBrowserDialog { Description = "Куда положить копию «" + b.Name + "». Лучше на другой диск.", SelectedPath = Opcii.Kopii })
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) return; Opcii.Kopii = f.SelectedPath; try { Opcii.Save(); } catch { }
+            }
+            string papka = Opcii.Kopii; Lock(true); Status("Копирую «" + b.Name + "»...");
+            new Thread(() =>
+            {
+                try { string z = Kopiya.Sdelat(b, papka, p => Status("Копирую «" + b.Name + "»: " + p + " %")); Status("Копия готова и проверена: " + z); Core.Zhurnal("Копия: " + b.Name + " | " + new FileInfo(z).Length / 1048576 + " МБ"); }
+                catch (Exception ex) { Status(""); BeginInvoke(new Action(() => Err(ex, b))); }
+                finally { BeginInvoke(new Action(() => { Lock(false); RefreshState(); })); }
+            }) { IsBackground = true }.Start();
+        }
         void Pub() { Pub(Sel()); }
         void Pub(Baza b)
         {
@@ -1982,6 +2012,7 @@ namespace DevZapusk
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2: старый .NET сам его не включает
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { var ex = e.ExceptionObject as Exception; if (ex != null) Otchet.Upala(ex); };
             if (args.Length > 1 && args[0] == "--com") return Licenzii.ComDochernij(args[1]);
+            if (args.Length > 1 && args[0] == "--com-sluga") { int k = 0; var pt = new Thread(() => k = ComSluga.Rabotat(args[1])); pt.SetApartmentState(ApartmentState.MTA); pt.Start(); pt.Join(); return k; }
             if (args.Length > 0 && args[0].StartsWith("--"))
             {
                 if (!File.Exists(Soglasie.Flag)) { File.WriteAllText(Path.Combine(Core.Home, "otvet.txt"), "Сначала откройте программу и примите условия (только для разработки).", new UTF8Encoding(true)); return 4; }

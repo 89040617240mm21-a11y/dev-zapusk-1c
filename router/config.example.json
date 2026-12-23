@@ -1,0 +1,6 @@
+{"port": 18701, "imya": "moj-router", "rub_v_den": 25, "kurs": 100, "s_adresa": 120, "rub_s_adresa": 5,
+ "navyki": "https://raw.githubusercontent.com/89040617240mm21-a11y/ibsrv-zapusk-1c/navyki/",
+ "postavshchiki": [
+  {"imya": "DeepSeek Flash", "url": "https://api.deepseek.com/chat/completions", "model": "deepseek-flash", "klyuch": "/opt/ii/deepseek.key", "klyuch_vid": "sk-\\w+", "v_den": 5000,
+   "cena": {"vhod": 0.30, "kesh": 0.006, "vyhod": 1.20}, "dop": {"thinking": {"type": "disabled"}}, "agent": true, "agent_dop": {"reasoning_effort": "low"}}
+ ]}

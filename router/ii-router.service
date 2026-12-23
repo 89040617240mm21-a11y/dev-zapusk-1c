@@ -1,0 +1,18 @@
+[Unit]
+Description=ИИ-Агент oblako.tech: роутер ИИ (127.0.0.1:18701)
+After=network-online.target
+[Service]
+User=ii
+Group=ii
+WorkingDirectory=/opt/ii
+ExecStart=/usr/bin/python3 /opt/ii/router.py config.json
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/ii
+MemoryMax=400M
+[Install]
+WantedBy=multi-user.target
