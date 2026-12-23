@@ -1,4 +1,4 @@
-﻿// Запуск 1С и релиз (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
+﻿// Запуск 1С релиз 1.0.0 (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
 // Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/dev-zapusk-1c
 using System;
 using System.Collections.Generic;
@@ -15,8 +15,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Запуск 1С и релиз")]
-[assembly: AssemblyProduct("Запуск 1С и релиз")]
+[assembly: AssemblyTitle("Запуск 1С релиз 1.0.0")]
+[assembly: AssemblyProduct("Запуск 1С релиз 1.0.0")]
 [assembly: AssemblyDescription("Открывает базы 1С через автономный сервер ibsrv. Только для разработки и тестов.")]
 [assembly: AssemblyCompany("Михаил Новиков")]
 [assembly: AssemblyCopyright("Михаил Новиков, 2026")]
@@ -715,7 +715,7 @@ namespace DevZapusk
 
         public Glavnoe()
         {
-            Text = "Запуск 1С и релиз";
+            Text = "Запуск 1С релиз 1.0.0";
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(660, 540);
             MinimumSize = new Size(580, 490);
@@ -723,11 +723,13 @@ namespace DevZapusk
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var cap = new Label { Text = "Информационные базы", Left = 16, Top = 12, Width = 300, ForeColor = Color.FromArgb(0, 128, 60) };
-            list.Left = 16; list.Top = 32; list.Width = 420; list.Height = 380;
+            var cap = new Label { Text = "Информационные базы", Left = 13, Top = 10, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
+            // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
+            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 380, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
             list.HeaderStyle = ColumnHeaderStyle.None; list.Columns.Add("Имя", 300); list.Columns.Add("Сервер", 110);
-            list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             list.SelectedIndexChanged += (s, e) => { ShowSel(); list.Invalidate(); };
             // выделение жёлтым, как в окне запуска 1С
             list.OwnerDraw = true;
@@ -776,7 +778,7 @@ namespace DevZapusk
             var bx = Btn("Выход", x, 476, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             var git = Ssylka.Make(16, 514, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.AddRange(new Control[] { cap, list, conn, status, warn, link, git });
+            Controls.AddRange(new Control[] { cap, ramka, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -942,9 +944,12 @@ namespace DevZapusk
             var m = Regex.Match(s, @"^e1c://filev?/([^#]+)#", RegexOptions.IgnoreCase);
             if (m.Success)
             {
-                string path = Uri.UnescapeDataString(m.Groups[1].Value).Replace('/', '\\').TrimEnd('\\');
+                // 1С пишет путь как C/Базы/Demo (без двоеточия) и может добавить ?Z=...
+                string path = Uri.UnescapeDataString(m.Groups[1].Value.Split('?')[0]).Replace('/', '\\').TrimEnd('\\');
+                path = Regex.Replace(path, @"^([A-Za-z])\\", "$1:\\");
                 int i = bases.FindIndex(x => x.FilePath != null && string.Equals(x.FilePath.TrimEnd('\\'), path, StringComparison.OrdinalIgnoreCase));
-                if (i >= 0) { b = bases[i]; list.SelectedIndices.Clear(); list.Items[i].Selected = true; }
+                if (i < 0) { MessageBox.Show(this, "Базы из ссылки нет в списке: " + path, Text); return; }
+                b = bases[i]; list.SelectedIndices.Clear(); list.Items[i].Selected = true;
             }
             string nav = s.Contains("#") ? s.Substring(s.IndexOf('#') + 1) : s;
             if (!nav.StartsWith("e1cib/", StringComparison.OrdinalIgnoreCase)) { MessageBox.Show(this, "Ссылка должна начинаться с e1cib/ или e1c://.", Text); return; }

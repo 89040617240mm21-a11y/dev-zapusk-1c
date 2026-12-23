@@ -1,8 +1,8 @@
-# Запуск 1С и релиз (DevZapusk)
+# Запуск 1С релиз 1.0.0 (DevZapusk)
 
 Исходники и новые версии: https://github.com/89040617240mm21-a11y/dev-zapusk-1c . Ссылка есть и в окне программы.
 
-**Скачать готовую программу:** https://github.com/89040617240mm21-a11y/dev-zapusk-1c/releases/latest/download/Zapusk-1C-i-reliz.exe
+**Скачать готовую программу:** https://github.com/89040617240mm21-a11y/dev-zapusk-1c/releases/download/v1.0.0/Zapusk-1C-reliz-1.0.0.exe
 
 Окно, похожее на окно запуска 1С. Программа берёт список баз из `%APPDATA%\1C\1CEStart\ibases.v8i` и открывает каждую базу через автономный сервер **ibsrv**, который входит в платформу 1С. Служба «Агент сервера 1С» и IIS не нужны.
 

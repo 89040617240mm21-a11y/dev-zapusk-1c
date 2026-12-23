@@ -1,4 +1,4 @@
-﻿# Сборка «Запуск 1С и релиз»: значок + exe. Запуск: powershell -File build.ps1
+﻿# Сборка «Запуск 1С релиз 1.0.0»: значок + exe. Запуск: powershell -File build.ps1
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
 Add-Type -AssemblyName System.Drawing
