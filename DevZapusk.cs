@@ -1,5 +1,5 @@
-﻿// Запуск 1С (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
-// Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/dev-zapusk-1c
+﻿// ibsrv Запуск 1С (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
+// Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,7 +26,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.1"; public const string Imya = "Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.2"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -712,7 +712,7 @@ namespace DevZapusk
     // Активная ссылка на открытый проект GitHub: щелчок открывает браузер.
     static class Ssylka
     {
-        public const string Url = "https://github.com/89040617240mm21-a11y/dev-zapusk-1c";
+        public const string Url = "https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c";
         public static LinkLabel Make(int left, int top, int width)
         {
             const string pre = "Исходники и новые версии: ";

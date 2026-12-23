@@ -1,4 +1,4 @@
-﻿# Сборка «Запуск 1С»: значок + exe. Запуск: powershell -File build.ps1
+﻿# Сборка «ibsrv Запуск 1С»: значок + exe. Запуск: powershell -File build.ps1
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
 Add-Type -AssemblyName System.Drawing
