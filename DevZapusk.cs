@@ -1,4 +1,4 @@
-﻿// Запуск 1С релиз 1.0.0 (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
+﻿// Запуск 1С (DevZapusk) - открывает базы из списка 1С через автономный сервер ibsrv.
 // Только для разработки и тестов. Михаил Новиков, 2026. Исходники: https://github.com/89040617240mm21-a11y/dev-zapusk-1c
 using System;
 using System.Collections.Generic;
@@ -15,16 +15,19 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Запуск 1С релиз 1.0.0")]
-[assembly: AssemblyProduct("Запуск 1С релиз 1.0.0")]
+[assembly: AssemblyTitle(DevZapusk.Versiya.Imya)]
+[assembly: AssemblyProduct(DevZapusk.Versiya.Imya)]
 [assembly: AssemblyDescription("Открывает базы 1С через автономный сервер ibsrv. Только для разработки и тестов.")]
 [assembly: AssemblyCompany("Михаил Новиков")]
 [assembly: AssemblyCopyright("Михаил Новиков, 2026")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion(DevZapusk.Versiya.Nomer)]
+[assembly: AssemblyFileVersion(DevZapusk.Versiya.Nomer)]
 
 namespace DevZapusk
 {
+    // Номер релиза - только здесь: из него заголовок окна и свойства exe.
+    static class Versiya { public const string Nomer = "1.0.1"; public const string Imya = "Запуск 1С релиз " + Nomer; }
+
     class Baza
     {
         public string Name = "", Connect = "", Id = "", Version = "", App = "", AddParams = "";
@@ -110,18 +113,20 @@ namespace DevZapusk
             return a > b ? a : b;
         }
 
-        public static void AddFileBase(string name, string path)
+        public static void AddFileBase(Baza b)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(V8i));
-            if (File.Exists(V8i)) File.Copy(V8i, V8i + ".bak_devzapusk_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            Backup(V8i);
             var rnd = new Random();
             var sb = new StringBuilder();
-            sb.Append("[" + name + "]\r\nConnect=File=\"" + path + "\";\r\nID=" + Guid.NewGuid() + "\r\n");
-            sb.Append("OrderInList=" + (40000 + rnd.Next(9999)) + "\r\nFolder=/\r\nOrderInTree=" + (40000 + rnd.Next(9999)) + "\r\nExternal=0\r\nClientConnectionSpeed=Normal\r\nApp=Auto\r\nWA=1\r\n");
+            sb.Append("[" + b.Name + "]\r\nConnect=" + b.Connect + "\r\nID=" + Guid.NewGuid() + "\r\n");
+            sb.Append("OrderInList=" + (40000 + rnd.Next(9999)) + "\r\nFolder=/\r\nOrderInTree=" + (40000 + rnd.Next(9999)) + "\r\nExternal=0\r\nClientConnectionSpeed=Normal\r\nApp=" + (b.App == "" ? "Auto" : b.App) + "\r\nWA=1\r\n");
+            if (b.Version != "") sb.Append("Version=" + b.Version + "\r\n");
+            if (b.AddParams != "") sb.Append("AdditionalParameters=" + b.AddParams + "\r\n");
             string old = File.Exists(V8i) ? File.ReadAllText(V8i, Encoding.UTF8) : "";
             if (old.Length > 0 && !old.EndsWith("\n")) old += "\r\n";
             File.WriteAllText(V8i, old + sb.ToString(), new UTF8Encoding(true));
-            Zhurnal("Добавлена файловая база " + name + " = " + path);
+            Zhurnal("Добавлена файловая база " + b.Name + " = " + b.FilePath);
         }
 
         static string SqlLine(Baza b) { return string.Join("|", new[] { b.Name, b.Dbms, b.DbServer, b.DbName, b.DbUser, b.Version, b.AddParams }); }
@@ -593,32 +598,48 @@ namespace DevZapusk
             }
         }
 
-        // База из списка 1С: изменить название, папку (или строку подключения), версию, вид клиента, параметры.
+        // Путь к базе из того, что вставил человек: папка, файл 1Cv8.1CD, кавычки или строка File="...";
+        static string Papka(string s)
+        {
+            s = s.Trim();
+            var m = Regex.Match(s, "File=\"?([^\";]+)", RegexOptions.IgnoreCase);
+            if (m.Success) s = m.Groups[1].Value;
+            s = s.Trim(' ', '"', ';').Replace('/', '\\');
+            if (s.EndsWith("\\1Cv8.1CD", StringComparison.OrdinalIgnoreCase)) s = s.Substring(0, s.Length - 9);
+            s = s.TrimEnd('\\');
+            return s.EndsWith(":") ? s + "\\" : s;
+        }
+
+        // b == null - добавить файловую базу. Иначе база из списка 1С: изменить название, папку (или строку подключения), версию, вид клиента, параметры.
         public static Baza EditBase(IWin32Window owner, Baza b, List<string> platforms)
         {
+            bool isNew = b == null;
+            if (isNew) b = new Baza();
             if (b.IsSql) return SqlBase(owner, platforms, b);
-            bool file = b.FilePath != null;
-            using (var f = NewDlg("Изменить: " + b.Name, 560, 250))
+            bool file = isNew || b.FilePath != null;
+            using (var f = NewDlg(isNew ? "Добавление информационной базы" : "Изменить: " + b.Name, 560, 250))
             {
                 var name = new TextBox { Text = b.Name };
-                var where = new TextBox { Text = file ? b.FilePath : b.Connect };
+                var where = new TextBox { Text = file ? b.FilePath ?? "" : b.Connect };
                 var pick = new Button { Text = "...", Visible = file };
-                pick.Click += (s, e) => { using (var fb = new FolderBrowserDialog { Description = "Папка файловой базы 1С (где лежит 1Cv8.1CD)", SelectedPath = where.Text }) if (fb.ShowDialog(f) == DialogResult.OK) where.Text = fb.SelectedPath; };
+                pick.Click += (s, e) => { using (var fb = new FolderBrowserDialog { Description = "Папка файловой базы 1С (где лежит 1Cv8.1CD)", SelectedPath = Papka(where.Text) }) if (fb.ShowDialog(f) == DialogResult.OK) where.Text = fb.SelectedPath; };
+                // имя не заполнено - подставляем имя папки
+                where.TextChanged += (s, e) => { if (isNew && !name.Modified) { try { name.Text = Path.GetFileName(Papka(where.Text)); } catch { } } };
                 var ver = Versions(b.Version, platforms);
                 var app = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
                 foreach (var a in Apps) app.Items.Add(a[1]);
                 app.SelectedIndex = Math.Max(0, Array.FindIndex(Apps, a => a[0].Equals(b.App, StringComparison.OrdinalIgnoreCase)));
                 var add = new TextBox { Text = b.AddParams };
-                Layout(f, new[] { new Control[] { new Label { Text = "Название" }, name }, new Control[] { new Label { Text = file ? "Папка базы" : "Строка подключения" }, where, pick },
+                Layout(f, new[] { new Control[] { new Label { Text = "Наименование базы" }, name }, new Control[] { new Label { Text = file ? "Каталог базы" : "Строка подключения" }, where, pick },
                     new Control[] { new Label { Text = "Версия 1С (пусто - новейшая)" }, ver }, new Control[] { new Label { Text = "Основной режим запуска" }, app },
-                    new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, "Сохранить", 200);
+                    new Control[] { new Label { Text = "Доп. параметры (/N Имя)" }, add } }, isNew ? "Добавить" : "Сохранить", 200);
                 while (true)
                 {
                     if (f.ShowDialog(owner) != DialogResult.OK) return null;
-                    string w = where.Text.Trim().TrimEnd('\\');
-                    if (name.Text.Trim() == "" || w == "") { MessageBox.Show(f, "Заполните название и " + (file ? "папку базы." : "строку подключения."), f.Text); continue; }
+                    string w = file ? Papka(where.Text) : where.Text.Trim();
+                    if (name.Text.Trim() == "" || w == "") { MessageBox.Show(f, "Заполните наименование и " + (file ? "каталог базы." : "строку подключения."), f.Text); continue; }
                     if (file && !File.Exists(Path.Combine(w, "1Cv8.1CD")) &&
-                        MessageBox.Show(f, "В папке «" + w + "» нет файла 1Cv8.1CD. Сохранить всё равно?", f.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) continue;
+                        MessageBox.Show(f, "В папке «" + w + "» нет файла 1Cv8.1CD. " + (isNew ? "Добавить" : "Сохранить") + " всё равно?", f.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) continue;
                     return new Baza { Name = name.Text.Trim(), Id = b.Id, Connect = file ? "File=\"" + w + "\";" : w, Version = ver.Text.Trim(),
                         App = Apps[app.SelectedIndex][0], AddParams = add.Text.Trim() };
                 }
@@ -715,7 +736,7 @@ namespace DevZapusk
 
         public Glavnoe()
         {
-            Text = "Запуск 1С релиз 1.0.0";
+            Text = Versiya.Imya;
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(660, 540);
             MinimumSize = new Size(580, 490);
@@ -896,15 +917,13 @@ namespace DevZapusk
 
         void Add()
         {
-            using (var fb = new FolderBrowserDialog { Description = "Папка файловой базы 1С (где лежит 1Cv8.1CD)" })
-            {
-                if (fb.ShowDialog(this) != DialogResult.OK) return;
-                string path = fb.SelectedPath;
-                if (!File.Exists(Path.Combine(path, "1Cv8.1CD"))) { MessageBox.Show(this, "В папке нет файла 1Cv8.1CD - это не файловая база 1С.", Text); return; }
-                if (bases.Any(b => string.Equals(b.FilePath, path, StringComparison.OrdinalIgnoreCase))) { MessageBox.Show(this, "Эта база уже есть в списке.", Text); return; }
-                Core.AddFileBase(path, path);
-                Reload();
-            }
+            var b = Dlg.EditBase(this, null, platforms);
+            if (b == null) return;
+            if (bases.Any(x => string.Equals(x.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase))) { MessageBox.Show(this, "Эта база уже есть в списке.", Text); return; }
+            try { Core.AddFileBase(b); } catch (Exception ex) { Err(ex); return; }
+            Reload();
+            int i = bases.FindIndex(x => string.Equals(x.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase));
+            if (i >= 0) { list.SelectedIndices.Clear(); list.Items[i].Selected = true; list.EnsureVisible(i); }
         }
 
         void AddSql()
