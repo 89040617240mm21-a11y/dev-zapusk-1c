@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.14"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.15"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -202,6 +202,9 @@ namespace DevZapusk
         }
         public static int Cmp(int[] a, int[] b) { for (int i = 0; i < Math.Max(a.Length, b.Length); i++) { int x = i < a.Length ? a[i] : 0, y = i < b.Length ? b[i] : 0; if (x != y) return x.CompareTo(y); } return 0; }
 
+        // ibsrv ищем только здесь: C:\Program Files\1cv8. В Koren86 берём только 32-битные клиенты.
+        public static readonly string Koren = Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "1cv8");
+        static readonly string Koren86 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "1cv8");
         public static List<string> Platforms() { return Platforms(true); }
         // Почему нет ни одной подходящей платформы: 1С нет совсем, 32-битная (в ней нет ibsrv) или без компонента сервера.
         public static string PochemuNet()
@@ -217,13 +220,7 @@ namespace DevZapusk
         // sServerom: true - только те, для которых есть ibsrv; false - любые с тонким клиентом.
         public static List<string> Platforms(bool sServerom)
         {
-            var roots = new List<string>();
-            foreach (var r in new[] {
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                Environment.GetEnvironmentVariable("ProgramW6432"),
-                @"C:\Program Files", @"C:\Program Files (x86)" })
-                if (!string.IsNullOrEmpty(r)) { var d = Path.Combine(r, "1cv8"); if (!roots.Contains(d, StringComparer.OrdinalIgnoreCase)) roots.Add(d); }
+            var roots = new[] { Koren, Koren86 };
             var l = new List<string>();
             foreach (var root in roots)
             {
@@ -240,7 +237,7 @@ namespace DevZapusk
         // тогда сервер берём 64-битный, а клиент остаётся 32-битный.
         static string ServerDir(string platform, List<string> all)
         {
-            Func<string, bool> has = d => File.Exists(Path.Combine(d, @"bin\ibsrv.exe"));
+            Func<string, bool> has = d => d.StartsWith(Koren + "\\", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(d, @"bin\ibsrv.exe"));
             if (has(platform)) return platform;
             var same = all.Where(d => has(d) && Cmp(Ver(d), Ver(platform)) == 0).ToList();
             return same.FirstOrDefault(d => Path.GetFileName(d).Equals(Path.GetFileName(platform), StringComparison.OrdinalIgnoreCase)) ?? same.FirstOrDefault();
@@ -523,6 +520,35 @@ namespace DevZapusk
             cb.CheckedChanged += (s, e) => ok.Enabled = cb.Checked;
             Controls.AddRange(new Control[] { t, cb, ok, no, Ssylka.Make(20, 372, 540) });
             AcceptButton = ok; CancelButton = no;
+        }
+    }
+
+    // ---------- подсказка при запуске: без сервера 1С программа не работает ----------
+    // Показываем всем при запуске, пока не отмечено «Больше не показывать». Если ibsrv не найден - показываем всегда.
+    class Podskazka : Form
+    {
+        static string Flag { get { return Path.Combine(Core.Home, "komponent.txt"); } }
+        public static bool Nuzhna { get { return !File.Exists(Flag) || Core.Platforms().Count == 0; } }
+        public Podskazka()
+        {
+            var est = Core.Platforms(); bool net = est.Count == 0;
+            Text = "Что нужно для работы программы";
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 552);
+            Font = new Font("Segoe UI", 9f); BackColor = Color.White;
+            var z = new Label { Left = 12, Top = 8, Width = 492, Height = 24, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Firebrick, Text = "Без «Сервер 1С:Предприятия» программа не работает" };
+            var t = new Label { Left = 12, Top = 34, Width = 492, Height = 34, Text = "Ставьте 64-битную 1С 8.3.14 или новее. В окне установки включите компонент «Сервер 1С:Предприятия», как на картинке, и нажмите «Далее»." };
+            var st = new Label { Left = 12, Top = 70, Width = 492, Height = 34, ForeColor = net ? Color.Firebrick : Color.FromArgb(0, 128, 60),
+                Text = net ? Core.PochemuNet().Split('\r')[0] + "\r\nИскал ibsrv.exe в папке " + Core.Koren : "На этом компьютере всё есть: 1С " + Core.Title(est[0]) + " с сервером." };
+            var pic = new PictureBox { Left = 12, Top = 106, Width = 492, Height = 381, SizeMode = PictureBoxSizeMode.Zoom };
+            using (var s = typeof(Podskazka).Assembly.GetManifestResourceStream("komponent.png")) if (s != null) using (var im = Image.FromStream(s)) pic.Image = new Bitmap(im);
+            var cb = new CheckBox { Left = 14, Top = 510, Width = 170, Height = 24, Text = "Больше не показывать", Visible = !net };
+            var sk = new Button { Text = "Скачать 1С для разработчиков", Left = 186, Top = 504, Width = 218, Height = 32 };
+            Ikonki.Na(sk, "kod"); sk.Click += (s, e) => Ssylka.Otkryt(Ssylka.Razrab);
+            var ok = new Button { Text = "Понятно", Left = 412, Top = 504, Width = 92, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
+            FormClosed += (s, e) => { if (cb.Checked) try { File.WriteAllText(Flag, "Подсказка о сервере 1С прочитана " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8); } catch { } };
+            Controls.AddRange(new Control[] { z, t, st, pic, cb, sk, ok });
+            AcceptButton = ok; CancelButton = ok; ActiveControl = ok;
         }
     }
 
@@ -987,6 +1013,7 @@ namespace DevZapusk
 
             var git = Ssylka.Make(10, 424, 342); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, rek, conn, status, warn, link, git });
+            if (platforms.Count > 0) status.Text = "Найден ibsrv: 1С " + Core.Title(platforms[0]) + (platforms.Count > 1 ? " и ещё " + (platforms.Count - 1) : "") + ".";
             if (platforms.Count == 0) status.Text = Core.PochemuNet().Split('\r')[0];
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -1093,7 +1120,7 @@ namespace DevZapusk
             if (platform == null && (platforms = Core.Platforms()).Count > 0) { Relizy(); platform = PlatformFor(b); } // 1С поставили, пока окно открыто
             if (platform == null && platforms.Count == 0)
             {
-                if (MessageBox.Show(this, Core.PochemuNet() + "\r\n\r\nОткрыть страницу, где скачать 1С для разработчиков?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) Ssylka.Otkryt(Ssylka.Razrab);
+                using (var f = new Podskazka()) f.ShowDialog(this);
                 return;
             }
             if (platform == null) { MessageBox.Show(this, "Нет подходящей платформы 1С. Версия у базы: " + (b.Version == "" ? "любая" : b.Version) + ". Выберите другой релиз или разрядность справа внизу.", Text); return; }
@@ -1292,6 +1319,7 @@ namespace DevZapusk
                 File.WriteAllText(Soglasie.Flag, "Согласие принято " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + ", пользователь Windows " + Environment.UserName + "\r\n", Encoding.UTF8);
                 Core.Zhurnal("Согласие «только для разработки» принято: " + Environment.UserName);
             }
+            if (Podskazka.Nuzhna) using (var f = new Podskazka()) f.ShowDialog();
             Application.Run(new Glavnoe());
             return 0;
         }
