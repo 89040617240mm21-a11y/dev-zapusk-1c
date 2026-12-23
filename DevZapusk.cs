@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.15"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.16"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -534,20 +534,27 @@ namespace DevZapusk
             var est = Core.Platforms(); bool net = est.Count == 0;
             Text = "Что нужно для работы программы";
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 552);
+            StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 638);
             Font = new Font("Segoe UI", 9f); BackColor = Color.White;
             var z = new Label { Left = 12, Top = 8, Width = 492, Height = 24, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Firebrick, Text = "Без «Сервер 1С:Предприятия» программа не работает" };
-            var t = new Label { Left = 12, Top = 34, Width = 492, Height = 34, Text = "Ставьте 64-битную 1С 8.3.14 или новее. В окне установки включите компонент «Сервер 1С:Предприятия», как на картинке, и нажмите «Далее»." };
-            var st = new Label { Left = 12, Top = 70, Width = 492, Height = 34, ForeColor = net ? Color.Firebrick : Color.FromArgb(0, 128, 60),
+            var t = new Label { Left = 12, Top = 66, Width = 492, Height = 18, Text = "1. Скачайте 64-битную платформу 1С 8.3.14 или новее, строка в красной рамке:" };
+            var t2 = new Label { Left = 12, Top = 190, Width = 492, Height = 18, Text = "2. При установке включите «Сервер 1С:Предприятия» и нажмите «Далее»:" };
+            var st = new Label { Left = 12, Top = 32, Width = 492, Height = 34, ForeColor = net ? Color.Firebrick : Color.FromArgb(0, 128, 60),
                 Text = net ? Core.PochemuNet().Split('\r')[0] + "\r\nИскал ibsrv.exe в папке " + Core.Koren : "На этом компьютере всё есть: 1С " + Core.Title(est[0]) + " с сервером." };
-            var pic = new PictureBox { Left = 12, Top = 106, Width = 492, Height = 381, SizeMode = PictureBoxSizeMode.Zoom };
-            using (var s = typeof(Podskazka).Assembly.GetManifestResourceStream("komponent.png")) if (s != null) using (var im = Image.FromStream(s)) pic.Image = new Bitmap(im);
-            var cb = new CheckBox { Left = 14, Top = 510, Width = 170, Height = 24, Text = "Больше не показывать", Visible = !net };
-            var sk = new Button { Text = "Скачать 1С для разработчиков", Left = 186, Top = 504, Width = 218, Height = 32 };
-            Ikonki.Na(sk, "kod"); sk.Click += (s, e) => Ssylka.Otkryt(Ssylka.Razrab);
-            var ok = new Button { Text = "Понятно", Left = 412, Top = 504, Width = 92, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
+            Func<string, int, int, PictureBox> kart = (imya, y, h) =>
+            {
+                var p = new PictureBox { Left = 12, Top = y, Width = 492, Height = h, SizeMode = PictureBoxSizeMode.Zoom };
+                using (var s = typeof(Podskazka).Assembly.GetManifestResourceStream(imya)) if (s != null) using (var im = Image.FromStream(s)) p.Image = new Bitmap(im);
+                return p;
+            };
+            var cb = new CheckBox { Left = 14, Top = 602, Width = 152, Height = 24, Text = "Больше не показывать", Visible = !net };
+            var sk = new Button { Text = "Скачать 8.3", Left = 168, Top = 597, Width = 124, Height = 32 };
+            Ikonki.Na(sk, "strelka"); sk.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat83);
+            var sk5 = new Button { Text = "Скачать 8.5", Left = 296, Top = 597, Width = 124, Height = 32 };
+            Ikonki.Na(sk5, "strelka"); sk5.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat85);
+            var ok = new Button { Text = "Понятно", Left = 424, Top = 597, Width = 80, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
             FormClosed += (s, e) => { if (cb.Checked) try { File.WriteAllText(Flag, "Подсказка о сервере 1С прочитана " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8); } catch { } };
-            Controls.AddRange(new Control[] { z, t, st, pic, cb, sk, ok });
+            Controls.AddRange(new Control[] { z, st, t, kart("skachat.png", 84, 102), t2, kart("komponent.png", 208, 381), cb, sk, sk5, ok });
             AcceptButton = ok; CancelButton = ok; ActiveControl = ok;
         }
     }
@@ -780,8 +787,8 @@ namespace DevZapusk
     {
         public const string Git = "https://github.com/89040617240mm21-a11y/ibsrv-zapusk-1c";
         public const string Url = "https://16.oblako.tech/ibsrv/";
-        public const string Skachat = "https://releases.1c.ru/total";
-        public const string Razrab = "https://developer.1c.ru/applications/Console?state=downloadplatform";
+        public const string Skachat83 = "https://releases.1c.ru/project/Platform83";
+        public const string Skachat85 = "https://releases.1c.ru/project/Platform85";
         public const string Obnov = "https://helpme1s.ru/obnovlyator-1s-gruppovoe-paketnoe-obnovlenie-vsex-baz-za-odin-raz";
         public const string Bekap = "https://helpme1s.ru/bekuper-1s-rezervnye-kopii-buxgalterii";
         public const string Tel = "+7-904-061-7240";
@@ -993,11 +1000,11 @@ namespace DevZapusk
             cbBit.SelectedIndexChanged += (s, e) => { Opcii.Bit = new[] { "", "64", "32" }[cbBit.SelectedIndex]; Relizy(); Vybor(); };
             cbRel.SelectedIndexChanged += (s, e) => { if (zapoln) return; Opcii.Platform = cbRel.SelectedIndex <= 0 ? "" : (string)cbRel.SelectedItem; Vybor(); };
             var tip = new ToolTip();
-            var br = Btn("Скачать 1С для разработчиков", "kod", x, 200, w, (s, e) => Ssylka.Otkryt(Ssylka.Razrab));
-            tip.SetToolTip(br, "Берите 64-битную: в 32-битной 1С нет автономного сервера ibsrv.\r\nНужен вход на developer.1c.ru.\r\n" + Ssylka.Razrab);
-            var bs = Btn("Скачать 1С", "strelka", x2, 200, w, (s, e) => Ssylka.Otkryt(Ssylka.Skachat));
+            var br = Btn("Скачать 1С 8.3 (64 бита)", "strelka", x, 200, w, (s, e) => Ssylka.Otkryt(Ssylka.Skachat83));
+            tip.SetToolTip(br, "Берите 64-битную: в 32-битной 1С нет автономного сервера ibsrv.\r\nСайт релизов 1С, нужен логин портала 1С.\r\n" + Ssylka.Skachat83);
+            var bs = Btn("Скачать 1С 8.5 (64 бита)", "strelka", x2, 200, w, (s, e) => Ssylka.Otkryt(Ssylka.Skachat85));
             var bk = Btn("Купить 1С", "telezhka", x, 229, w, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
-            tip.SetToolTip(bs, "Берите 64-битную: в 32-битной 1С нет автономного сервера ibsrv.\r\nСайт 1С с релизами, нужен логин портала 1С.\r\n" + Ssylka.Skachat);
+            tip.SetToolTip(bs, "Берите 64-битную: в 32-битной 1С нет автономного сервера ibsrv.\r\nСайт релизов 1С, нужен логин портала 1С.\r\n" + Ssylka.Skachat85);
             tip.SetToolTip(bk, "Программы 1С на Яндекс Маркете.\r\n" + Ssylka.Kupit);
             var bo = Btn("Скачать Обновлятор 1С", "krug", x, 258, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
             tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);

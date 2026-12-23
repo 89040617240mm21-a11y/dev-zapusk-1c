@@ -23,7 +23,7 @@ if (-not (Test-Path $ico)) {
     [IO.File]::WriteAllBytes($ico, $out.ToArray())
 }
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:winexe /codepage:65001 /optimize+ "/win32icon:$ico" "/resource:$(Join-Path $dir 'komponent.png'),komponent.png" "/out:$(Join-Path $dir 'DevZapusk.exe')" `
+& $csc /nologo /target:winexe /codepage:65001 /optimize+ "/win32icon:$ico" "/resource:$(Join-Path $dir 'komponent.png'),komponent.png" "/resource:$(Join-Path $dir 'skachat.png'),skachat.png" "/out:$(Join-Path $dir 'DevZapusk.exe')" `
     /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $dir 'DevZapusk.cs')
 if ($LASTEXITCODE -ne 0) { throw "Сборка не прошла" }
 "Собрано: $(Join-Path $dir 'DevZapusk.exe')"
