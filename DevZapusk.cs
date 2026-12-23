@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -26,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.12"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.13"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -747,6 +748,7 @@ namespace DevZapusk
         public const string Tel = "+7-904-061-7240";
         public const string Agent = Url + "agent.html";
         public const string ServerRf = Url + "server-rf.html";
+        public const string Top = "https://16.oblako.tech/pereplata/";
         public const string Vk = "https://vk.ru/mixa_novikov";
         public const string WhatsApp = "https://wa.me/79040617240";
         public const string Telegram = "https://t.me/Mixail_1C";
@@ -774,6 +776,85 @@ namespace DevZapusk
         }
     }
 
+    // Значки кнопок: рисуем сами, чтобы не зависеть от шрифтов и версии Windows. Поле рисунка - 16 x 16.
+    static class Ikonki
+    {
+        public static void Na(Button b, string imya) { Na(b, Risunok(imya, 20)); }
+        public static void Na(Button b, Image img)
+        {
+            // справа от значка пустое поле, чтобы текст не прилипал
+            var pole = new Bitmap(img.Width + 5, img.Height); using (var g = Graphics.FromImage(pole)) g.DrawImage(img, 0, 0, img.Width, img.Height);
+            b.UseVisualStyleBackColor = true; b.Image = pole; b.ImageAlign = ContentAlignment.MiddleLeft; b.TextAlign = ContentAlignment.MiddleLeft;
+            b.TextImageRelation = TextImageRelation.ImageBeforeText; b.Padding = new Padding(6, 0, 0, 0);
+        }
+        static PointF[] T(params float[] a) { var r = new PointF[a.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new PointF(a[2 * i], a[2 * i + 1]); return r; }
+        static Pen Pero(Color c, float t) { return new Pen(c, t) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }; }
+        static GraphicsPath Kvadrat(float x, float y, float w, float h, float r)
+        {
+            var p = new GraphicsPath(); p.AddArc(x, y, r, r, 180, 90); p.AddArc(x + w - r, y, r, r, 270, 90); p.AddArc(x + w - r, y + h - r, r, r, 0, 90); p.AddArc(x, y + h - r, r, r, 90, 90); p.CloseFigure(); return p;
+        }
+        public static Bitmap Risunok(string imya, int razmer)
+        {
+            Color zel = Color.FromArgb(0, 150, 70), sin = Color.FromArgb(30, 110, 210), kr = Color.FromArgb(210, 45, 45), ser = Color.FromArgb(95, 100, 115),
+                fiol = Color.FromArgb(110, 60, 170), oranzh = Color.FromArgb(235, 135, 20), vk = Color.FromArgb(0, 119, 255);
+            var bmp = new Bitmap(razmer, razmer);
+            using (var g = Graphics.FromImage(bmp))
+            using (var bel = Pero(Color.White, 1.8f))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.ScaleTransform(razmer / 16f, razmer / 16f);
+                Action<Color, float, float[]> lin = (c, t, a) => { using (var p = Pero(c, t)) g.DrawLines(p, T(a)); };
+                Action<Color, float[]> mn = (c, a) => { using (var b = new SolidBrush(c)) g.FillPolygon(b, T(a)); };
+                Action<Color, float, float, float, float> kr_ = (c, x, y, w, h) => { using (var b = new SolidBrush(c)) g.FillEllipse(b, x, y, w, h); };
+                Action<Color, float, float, float, float, float> kv = (c, x, y, w, h, r) => { using (var b = new SolidBrush(c)) using (var p = Kvadrat(x, y, w, h, r)) g.FillPath(b, p); };
+                switch (imya)
+                {
+                    case "plus": kr_(zel, 1, 1, 14, 14); g.DrawLine(bel, 8, 4.8f, 8, 11.2f); g.DrawLine(bel, 4.8f, 8, 11.2f, 8); break;
+                    case "karandash":
+                        mn(oranzh, new[] { 10.4f, 2.2f, 13.8f, 5.6f, 6f, 13.4f, 2.6f, 10f }); mn(ser, new[] { 2.6f, 10f, 6f, 13.4f, 1.4f, 14.6f });
+                        mn(kr, new[] { 10.4f, 2.2f, 11.8f, .8f, 15.2f, 4.2f, 13.8f, 5.6f }); break;
+                    case "korzina":
+                        kv(kr, 3, 4.6f, 10, 10.4f, 2.5f); kv(kr, 1.6f, 2.4f, 12.8f, 1.7f, 1.2f); kv(kr, 5.6f, .8f, 4.8f, 2.4f, 1.2f);
+                        using (var p = Pero(Color.White, 1.1f)) { g.DrawLine(p, 6, 7, 6, 12.5f); g.DrawLine(p, 10, 7, 10, 12.5f); } break;
+                    case "shesterenka":
+                        using (var p = new Pen(ser, 3f)) for (int i = 0; i < 8; i++) { double u = i * Math.PI / 4; g.DrawLine(p, 8, 8, 8 + (float)(7.3 * Math.Cos(u)), 8 + (float)(7.3 * Math.Sin(u))); }
+                        kr_(ser, 2.7f, 2.7f, 10.6f, 10.6f); kr_(Color.White, 5.6f, 5.6f, 4.8f, 4.8f); break;
+                    case "globus":
+                        kr_(sin, 1, 1, 14, 14);
+                        using (var p = new Pen(Color.White, 1f)) { g.DrawEllipse(p, 5, 1, 6, 14); g.DrawLine(p, 1, 8, 15, 8); g.DrawLine(p, 2.4f, 4.5f, 13.6f, 4.5f); g.DrawLine(p, 2.4f, 11.5f, 13.6f, 11.5f); } break;
+                    case "stop": kr_(kr, 1, 1, 14, 14); kv(Color.White, 5, 5, 6, 6, 1); break;
+                    case "kod":
+                        kv(fiol, .8f, 1.6f, 14.4f, 12.8f, 3.5f); lin(Color.White, 1.4f, new[] { 5.4f, 5.4f, 3f, 8f, 5.4f, 10.6f }); lin(Color.White, 1.4f, new[] { 10.6f, 5.4f, 13f, 8f, 10.6f, 10.6f });
+                        lin(Color.White, 1.3f, new[] { 9f, 4.8f, 7f, 11.2f }); break;
+                    case "strelka":
+                        lin(sin, 2.4f, new[] { 8f, 2f, 8f, 8f }); mn(sin, new[] { 3.6f, 6.6f, 12.4f, 6.6f, 8f, 11.4f }); lin(sin, 1.8f, new[] { 1.8f, 11f, 1.8f, 14.2f, 14.2f, 14.2f, 14.2f, 11f }); break;
+                    case "telezhka":
+                        mn(oranzh, new[] { 3.6f, 4f, 15.2f, 4f, 13.4f, 10f, 5f, 10f }); lin(oranzh, 1.5f, new[] { .9f, 1.8f, 3f, 1.8f, 5f, 10f, 5.6f, 11.4f, 13f, 11.4f });
+                        kr_(ser, 4.6f, 12.2f, 3, 3); kr_(ser, 10.8f, 12.2f, 3, 3); break;
+                    case "krug":
+                        using (var p = new Pen(zel, 2.2f)) { g.DrawArc(p, 2.6f, 2.6f, 10.8f, 10.8f, 190, 130); g.DrawArc(p, 2.6f, 2.6f, 10.8f, 10.8f, 10, 130); }
+                        mn(zel, new[] { 15.2f, 2.4f, 14.4f, 8f, 9.6f, 5.4f }); mn(zel, new[] { .8f, 13.6f, 1.6f, 8f, 6.4f, 10.6f }); break;
+                    case "disk":
+                        kv(sin, 1.2f, 1.2f, 13.6f, 13.6f, 2.5f); g.FillRectangle(Brushes.White, 4.4f, 1.2f, 7.2f, 4.6f); g.FillRectangle(Brushes.White, 3.6f, 8.4f, 8.8f, 6.4f);
+                        using (var b = new SolidBrush(sin)) g.FillRectangle(b, 8.8f, 1.8f, 1.7f, 3.2f); lin(ser, .9f, new[] { 5.2f, 10.5f, 10.8f, 10.5f }); lin(ser, .9f, new[] { 5.2f, 12.6f, 10.8f, 12.6f }); break;
+                    case "server":
+                        for (int i = 0; i < 3; i++) { float y = 1.2f + i * 4.8f; kv(ser, 1, y, 14, 4, 1.6f); kr_(Color.FromArgb(110, 230, 130), 3, y + 1.1f, 1.9f, 1.9f); lin(Color.White, 1, new[] { 8.4f, y + 2, 12.8f, y + 2 }); } break;
+                    case "vk":
+                        kv(vk, .8f, .8f, 14.4f, 14.4f, 5); lin(Color.White, 1.5f, new[] { 3f, 5.2f, 5.2f, 10.8f, 7.4f, 5.2f }); lin(Color.White, 1.5f, new[] { 9.4f, 5.2f, 9.4f, 10.8f });
+                        lin(Color.White, 1.5f, new[] { 12.8f, 5.2f, 9.8f, 8f, 12.8f, 10.8f }); break;
+                    case "dver":
+                        kv(ser, 1.4f, 1.2f, 7.8f, 13.6f, 1.5f); kr_(Color.White, 6.4f, 7.2f, 1.6f, 1.6f); lin(kr, 1.8f, new[] { 10.2f, 8f, 14.4f, 8f }); lin(kr, 1.8f, new[] { 12.4f, 5.6f, 14.8f, 8f, 12.4f, 10.4f }); break;
+                    case "kubok":
+                        using (var p = new Pen(oranzh, 1.4f)) { g.DrawEllipse(p, 1.4f, 2.6f, 5, 5); g.DrawEllipse(p, 9.6f, 2.6f, 5, 5); }
+                        mn(oranzh, new[] { 3.8f, 1.2f, 12.2f, 1.2f, 11.6f, 7f, 9f, 9.8f, 9f, 12.4f, 7f, 12.4f, 7f, 9.8f, 4.4f, 7f }); kv(ser, 4, 12.2f, 8, 2.8f, 1.2f); break;
+                    case "robot":
+                        lin(fiol, 1.2f, new[] { 8f, 3.8f, 8f, 1.6f }); kr_(fiol, 6.8f, .4f, 2.4f, 2.4f); kv(fiol, 1.4f, 3.8f, 13.2f, 10.6f, 4.5f); kv(Color.White, 3.2f, 6f, 9.6f, 5.4f, 3);
+                        kr_(sin, 4.8f, 7.4f, 2.2f, 2.6f); kr_(sin, 9f, 7.4f, 2.2f, 2.6f); break;
+                }
+            }
+            return bmp;
+        }
+    }
+
     class Glavnoe : Form
     {
         ListView list = new ListView();
@@ -788,15 +869,15 @@ namespace DevZapusk
         {
             Text = Versiya.Imya;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(660, 678);
-            MinimumSize = new Size(676, 717);
+            ClientSize = new Size(920, 612);
+            MinimumSize = new Size(936, 651);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var cap = new Label { Text = "Информационные базы", Left = 13, Top = 10, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
             // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
-            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 406, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+            var ramka = new Panel { Left = 16, Top = 32, Width = 420, Height = 450, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
             list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
@@ -821,20 +902,20 @@ namespace DevZapusk
             list.Font = new Font("Segoe UI", 9.5f);
             list.DoubleClick += (s, e) => Go(false);
 
-            conn.Left = 16; conn.Top = 556; conn.Width = 420; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            status.Left = 16; status.Top = 576; status.Width = 420; status.AutoEllipsis = true; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
+            conn.Left = 16; conn.Top = 490; conn.Width = 420; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            status.Left = 16; status.Top = 510; status.Width = 420; status.AutoEllipsis = true; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
             status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            warn.Left = 16; warn.Top = 602; warn.Width = 430; warn.Height = 44; warn.ForeColor = Color.Firebrick;
+            warn.Left = 16; warn.Top = 536; warn.Width = 424; warn.Height = 44; warn.ForeColor = Color.Firebrick;
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             warn.Text = "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через эту программу запрещён лицензией 1С.";
 
-            // Реклама ИИ-агента и контакты, под списком баз.
-            var rek = new Panel { Left = 16, Top = 446, Width = 420, Height = 104, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            // Реклама ИИ-агента и контакты, справа под кнопками.
+            var rek = new Panel { Left = 450, Top = 446, Width = 454, Height = 104, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             var fiol = Color.FromArgb(110, 60, 170);
             rek.Controls.Add(new Label { Text = "ИИ-агент для 1С", Left = 8, Top = 7, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
-            rek.Controls.Add(new Label { Text = "Вносит документы по фото, ищет ошибки, сверяет налоги, присылает отчёты по деньгам и долгам.", Left = 10, Top = 32, Width = 292, Height = 34 });
-            var bAg = new Button { Text = "Подробнее", Left = 312, Top = 32, Width = 98, Height = 28, FlatStyle = FlatStyle.System, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            bAg.Click += (s, e) => Ssylka.Otkryt(Ssylka.Agent); rek.Controls.Add(bAg);
+            rek.Controls.Add(new Label { Text = "Вносит документы по фото, ищет ошибки, сверяет налоги, присылает отчёты по деньгам и долгам.", Left = 10, Top = 32, Width = 308, Height = 34 });
+            var bAg = new Button { Text = "Подробнее", Left = 322, Top = 32, Width = 122, Height = 30, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            bAg.Click += (s, e) => Ssylka.Otkryt(Ssylka.Agent); Ikonki.Na(bAg, "robot"); rek.Controls.Add(bAg);
             var tel = new Label { Text = "Все вопросы: " + Ssylka.Tel, Left = 10, Top = 76, AutoSize = true, Font = new Font(Font, FontStyle.Bold) }; rek.Controls.Add(tel);
             int lx = 214;
             foreach (var k in new[] { "WhatsApp", "MAX", "Телеграм" })
@@ -845,51 +926,53 @@ namespace DevZapusk
                 rek.Controls.Add(l); lx += k == "MAX" ? 44 : 72;
             }
 
-            // Кнопки как в окне запуска 1С, ниже - свои: публикация и остановка сервера.
-            int x = 450, w = 194;
-            bEnt = Btn("1С:Предприятие", x, 32, w, (s, e) => Go(false)); bEnt.Font = new Font(Font, FontStyle.Bold);
-            bDes = Btn("Конфигуратор", x, 64, w, (s, e) => Go(true));
-            Znachok(bEnt, "1cv8c.exe"); Znachok(bDes, "1cv8.exe");
-            var bAdd = Btn("Добавить...", x, 104, w, null);
+            // Кнопки в два столбца, у каждой свой значок. Верхние - как в окне запуска 1С.
+            int x = 450, w = 224, x2 = x + w + 6;
+            bEnt = Btn("1С:Предприятие", "", x, 32, w, (s, e) => Go(false)); bEnt.Font = new Font(Font, FontStyle.Bold);
+            bDes = Btn("Конфигуратор", "", x2, 32, w, (s, e) => Go(true));
+            Znachok(bEnt, "1cv8c.exe", false); Znachok(bDes, "1cv8.exe", true);
+            var bAdd = Btn("Добавить...", "plus", x, 78, w, null);
             var menu = new ContextMenuStrip();
             menu.Items.Add("Файловую базу...", null, (s, e) => Add());
             menu.Items.Add("SQL-базу (нужна лицензия разработчика)...", null, (s, e) => AddSql());
             bAdd.Click += (s, e) => menu.Show(bAdd, new Point(0, bAdd.Height));
-            bEdit = Btn("Изменить...", x, 136, w, (s, e) => Edit());
-            bDel = Btn("Удалить", x, 168, w, (s, e) => Del());
-            Btn("Настройка...", x, 208, w, (s, e) => { if (Dlg.Nastrojka(this, platforms)) Status("Настройка сохранена."); });
-            var link = new LinkLabel { Text = "Перейти по ссылке", Left = x, Top = 243, Width = w, Height = 20, TextAlign = ContentAlignment.MiddleCenter, Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            bEdit = Btn("Изменить...", "karandash", x2, 78, w, (s, e) => Edit());
+            bDel = Btn("Удалить", "korzina", x, 114, w, (s, e) => Del());
+            Btn("Настройка...", "shesterenka", x2, 114, w, (s, e) => { if (Dlg.Nastrojka(this, platforms)) Status("Настройка сохранена."); });
+            var link = new LinkLabel { Text = "Перейти по ссылке", Left = x, Top = 190, Width = w * 2 + 6, Height = 20, TextAlign = ContentAlignment.MiddleCenter, Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 LinkColor = Color.Black, ActiveLinkColor = Color.FromArgb(110, 60, 170) };
             link.LinkClicked += (s, e) => GoLink();
-            bPub = Btn("Публикация...", x, 270, w, (s, e) => Pub());
-            bStop = Btn("Остановить сервер", x, 302, w, (s, e) => StopSel());
+            bPub = Btn("Публикация...", "globus", x, 150, w, (s, e) => Pub());
+            bStop = Btn("Остановить сервер", "stop", x2, 150, w, (s, e) => StopSel());
             // Чем открывать базы: релиз и разрядность платформы. По умолчанию - как записано у базы.
-            var lp = new Label { Text = "Платформа 1С", Left = x - 3, Top = 335, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            foreach (var c in new[] { cbRel, cbBit }) { c.DropDownStyle = ComboBoxStyle.DropDownList; c.Left = x; c.Width = w; c.Anchor = AnchorStyles.Top | AnchorStyles.Right; }
-            cbRel.Top = 361; cbBit.Top = 391;
+            var lp = new Label { Text = "Платформа 1С", Left = x - 3, Top = 218, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            foreach (var c in new[] { cbRel, cbBit }) { c.DropDownStyle = ComboBoxStyle.DropDownList; c.Left = c == cbRel ? x : x2; c.Width = w; c.Anchor = AnchorStyles.Top | AnchorStyles.Right; }
+            cbRel.Top = cbBit.Top = 242;
             cbBit.Items.AddRange(new object[] { "Разрядность: как у базы", "64 бита", "32 бита" });
             cbBit.SelectedIndex = Opcii.Bit == "64" ? 1 : Opcii.Bit == "32" ? 2 : 0;
             Relizy();
             cbBit.SelectedIndexChanged += (s, e) => { Opcii.Bit = new[] { "", "64", "32" }[cbBit.SelectedIndex]; Relizy(); Vybor(); };
             cbRel.SelectedIndexChanged += (s, e) => { if (zapoln) return; Opcii.Platform = cbRel.SelectedIndex <= 0 ? "" : (string)cbRel.SelectedItem; Vybor(); };
             var tip = new ToolTip();
-            var br = Btn("Скачать 1С для разработчиков", x, 426, w, (s, e) => Ssylka.Otkryt(Ssylka.Razrab));
+            var br = Btn("Скачать 1С для разработчиков", "kod", x, 290, w, (s, e) => Ssylka.Otkryt(Ssylka.Razrab));
             tip.SetToolTip(br, "Скачать 1С для разработчиков. Нужен вход на developer.1c.ru.\r\n" + Ssylka.Razrab);
-            var bs = Btn("Скачать 1С", x, 458, 94, (s, e) => Ssylka.Otkryt(Ssylka.Skachat));
-            var bk = Btn("Купить 1С", x + 100, 458, 94, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
+            var bs = Btn("Скачать 1С", "strelka", x2, 290, w, (s, e) => Ssylka.Otkryt(Ssylka.Skachat));
+            var bk = Btn("Купить 1С", "telezhka", x, 326, w, (s, e) => Ssylka.Otkryt(Ssylka.Kupit));
             tip.SetToolTip(bs, "Сайт 1С с релизами. Нужен логин портала 1С.\r\n" + Ssylka.Skachat);
             tip.SetToolTip(bk, "Программы 1С на Яндекс Маркете.\r\n" + Ssylka.Kupit);
-            var bo = Btn("Скачать Обновлятор 1С", x, 490, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
+            var bo = Btn("Скачать Обновлятор 1С", "krug", x, 362, w, (s, e) => Ssylka.Otkryt(Ssylka.Obnov));
             tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);
-            var bb = Btn("Скачать Бэкапер 1С", x, 522, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
+            var bb = Btn("Скачать Бэкапер 1С", "disk", x2, 362, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
             tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
-            var brf = Btn("Арендовать сервер", x, 558, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
+            var brf = Btn("Арендовать сервер", "server", x2, 326, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
             tip.SetToolTip(brf, "Серверы в России и других странах: тарифы и заказ.\r\nСсылка реферальная, скидка 20% на первый заказ.\r\n" + Ssylka.ServerRf);
-            var bvk = Btn("ВК разработчика", x, 590, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
+            var btop = Btn("Топ ИИ-агентов", "kubok", x, 398, w, (s, e) => Ssylka.Otkryt(Ssylka.Top));
+            tip.SetToolTip(btop, "Рейтинг ИИ-агентов.\r\n" + Ssylka.Top);
+            var bvk = Btn("ВК разработчика", "vk", x2, 398, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
             tip.SetToolTip(bvk, "Страница разработчика ВКонтакте.\r\n" + Ssylka.Vk);
-            var bx = Btn("Выход", x, 636, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            var bx = Btn("Выход", "dver", x2, 564, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            var git = Ssylka.Make(16, 652, 420); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var git = Ssylka.Make(16, 586, 420); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, rek, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
@@ -901,25 +984,26 @@ namespace DevZapusk
             FormClosing += OnClosing;
         }
 
-        Button Btn(string text, int x, int y, int w, EventHandler h)
+        Button Btn(string text, string ikonka, int x, int y, int w, EventHandler h)
         {
-            var b = new Button { Text = text, Left = x, Top = y, Width = w, Height = 28, Anchor = AnchorStyles.Top | AnchorStyles.Right, FlatStyle = FlatStyle.System };
+            var b = new Button { Text = text, Left = x, Top = y, Width = w, Height = 32, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            if (ikonka != "") Ikonki.Na(b, ikonka);
             if (h != null) b.Click += h;
             Controls.Add(b); return b;
         }
 
-        // Значок из exe платформы 1С на кнопке, как в окне запуска 1С.
-        void Znachok(Button b, string exe)
+        // Значок из exe платформы 1С на кнопке, как в окне запуска 1С. У Конфигуратора поверх - шестерёнка.
+        void Znachok(Button b, string exe, bool konf)
         {
-            try
+            var bmp = new Bitmap(20, 20);
+            using (var g = Graphics.FromImage(bmp))
             {
-                if (platforms.Count == 0) return;
-                var f = Path.Combine(platforms[0], "bin", exe);
-                using (var ic = Icon.ExtractAssociatedIcon(f)) b.Image = new Bitmap(ic.ToBitmap(), 16, 16);
-                b.FlatStyle = FlatStyle.Standard; b.ImageAlign = ContentAlignment.MiddleLeft; b.TextImageRelation = TextImageRelation.ImageBeforeText;
-                b.Padding = new Padding(8, 0, 8, 0);
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                try { using (var ic = Icon.ExtractAssociatedIcon(Path.Combine(platforms[0], "bin", exe))) using (var big = ic.ToBitmap()) g.DrawImage(big, 0, 0, 20, 20); }
+                catch { g.FillEllipse(Brushes.Gold, 1, 1, 18, 18); }
+                if (konf) { g.FillEllipse(Brushes.White, 8, 8, 12, 12); g.DrawImage(Ikonki.Risunok("shesterenka", 40), 9, 9, 11, 11); }
             }
-            catch { }
+            Ikonki.Na(b, bmp);
         }
 
         void Reload()
