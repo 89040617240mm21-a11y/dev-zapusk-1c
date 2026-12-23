@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.19"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.21"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -252,7 +252,7 @@ namespace DevZapusk
         // 1С берём только отсюда: C:\Program Files\1cv8, 64 бита. Koren86 нужен, чтобы подсказать: «стоит 32-битная, в ней нет ibsrv».
         public static readonly string Koren = Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "1cv8");
         static readonly string Koren86 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "1cv8");
-        public static List<string> Platforms() { return Platforms(true); }
+        public static List<string> Platforms() { return Platforms(!Opcii.BezIbsrv); } // без ibsrv подходит любая 1С
         // Почему нет ни одной подходящей платформы: 1С нет совсем, 32-битная (в ней нет ibsrv) или без компонента сервера.
         public static string PochemuNet()
         {
@@ -393,7 +393,7 @@ namespace DevZapusk
                 a.Append("--dbms=" + b.Dbms + " --db-server=\"" + b.DbServer + "\" --db-name=\"" + b.DbName + "\" --db-user=\"" + b.DbUser + "\" --request-db-pwd");
             else
                 a.Append("--db-path=\"" + b.FilePath + "\"");
-            a.Append(" --data=\"" + DataDir(b) + "\" --name=" + IbName(p) + " --address=localhost --port=" + p.Http);
+            a.Append(" --data=\"" + DataDir(b) + "\" --name=" + IbName(p) + " --address=" + (Set.Otkryt(b) ? "any" : "localhost") + " --port=" + p.Http);
             // Прямое подключение (Конфигуратор) есть с 8.3.23. Старый ibsrv этих ключей не знает: в документации 8.3.14 их нет.
             if (full || DesignerDirect(platform)) a.Append(" --direct-regport=" + p.Reg + " --direct-range=" + p.RangeLo + ":" + p.RangeHi);
             // --schedule-jobs=deny НЕ ставим: типовые (БСП) при входе ждут фоновое задание и клиент висит на заставке (проверено 22.12.2026).
@@ -586,6 +586,15 @@ namespace DevZapusk
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false });
         }
 
+        // Режим «без ibsrv» (40734, Михаил, 23.12.2026): обычный запуск 1С, лицензия берётся как всегда. Открывает и базы кластера.
+        public static void RunObychno(Baza b, string platform, bool designer)
+        {
+            string exe = Path.Combine(platform, "bin", designer || b.App.Equals("ThickClient", StringComparison.OrdinalIgnoreCase) ? "1cv8.exe" : "1cv8c.exe");
+            string args = (designer ? "DESIGNER" : "ENTERPRISE") + " /IBConnectionString \"" + b.Connect.Replace("\"", "\"\"") + "\"" + (string.IsNullOrEmpty(b.AddParams) ? "" : " " + b.AddParams);
+            Zhurnal((designer ? "Конфигуратор" : "Предприятие") + " без ibsrv: " + b.Name + " | " + exe + " " + Mask(b.AddParams ?? "")); // строку подключения в журнал не пишем
+            Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false });
+        }
+
         // Конфигуратор напрямую в файловую базу (старые платформы, где нет прямого подключения к ibsrv).
         public static void RunDesignerFile(Baza b, string platform)
         {
@@ -624,11 +633,10 @@ namespace DevZapusk
     }
 
     // ---------- подсказка при запуске: без сервера 1С программа не работает ----------
-    // Показываем всем при запуске, пока не отмечено «Больше не показывать». Если ibsrv не найден - показываем всегда.
+    // 40722 (Михаил, 23.12.2026): ibsrv есть на компьютере - окно при запуске не показываем. Не найден - показываем.
     class Podskazka : Form
     {
-        static string Flag { get { return Path.Combine(Core.Home, "komponent.txt"); } }
-        public static bool Nuzhna { get { return !File.Exists(Flag) || Core.Platforms().Count == 0; } }
+        public static bool Nuzhna { get { return Core.Platforms().Count == 0; } }
         public static PictureBox Kart(string imya, int x, int y, int w, int h)
         {
             var p = new PictureBox { Left = x, Top = y, Width = w, Height = h, SizeMode = PictureBoxSizeMode.Zoom };
@@ -642,56 +650,307 @@ namespace DevZapusk
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(516, 316);
             Font = new Font("Segoe UI", 9f); BackColor = Color.White;
-            var z = new Label { Left = 12, Top = 8, Width = 492, Height = 24, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Firebrick, Text = "Без «Сервер 1С:Предприятия» программа не работает" };
+            var z = new Label { Left = 12, Top = 8, Width = 492, Height = 24, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Firebrick, Text = "Для работы через ibsrv нужен «Сервер 1С:Предприятия»" };
             var t = new Label { Left = 12, Top = 66, Width = 492, Height = 18, Text = "1. Скачайте 64-битную платформу 1С 8.3.14 или новее, строка в красной рамке:" };
             var t2 = new Label { Left = 12, Top = 142, Width = 492, Height = 18, Text = "2. При установке включите «Сервер 1С:Предприятия» и нажмите «Далее»:" };
             var st = new Label { Left = 12, Top = 32, Width = 492, Height = 34, ForeColor = net ? Color.Firebrick : Color.FromArgb(0, 128, 60),
                 Text = net ? Core.PochemuNet().Split('\r')[0] + "\r\nИскал ibsrv.exe в папке " + Core.Koren : "На этом компьютере всё есть: 1С " + Core.Title(est[0]) + " с сервером." };
-            var cb = new CheckBox { Left = 14, Top = 280, Width = 152, Height = 24, Text = "Больше не показывать", Visible = !net };
             var sk = new Button { Text = "Скачать 8.3", Left = 168, Top = 275, Width = 124, Height = 32 };
             Ikonki.Na(sk, "strelka"); sk.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat83);
             var sk5 = new Button { Text = "Скачать 8.5", Left = 296, Top = 275, Width = 124, Height = 32 };
             Ikonki.Na(sk5, "strelka"); sk5.Click += (s, e) => Ssylka.Otkryt(Ssylka.Skachat85);
             var ok = new Button { Text = "Понятно", Left = 424, Top = 275, Width = 80, Height = 32, DialogResult = DialogResult.OK, UseVisualStyleBackColor = true };
-            FormClosed += (s, e) => { if (cb.Checked) try { File.WriteAllText(Flag, "Подсказка о сервере 1С прочитана " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8); } catch { } };
-            Controls.AddRange(new Control[] { z, st, t, Kart("skachat.png", 12, 88, 450, 46), t2, Kart("komponent.png", 12, 164, 300, 100), Kart("dalee.png", 340, 192, 114, 45), cb, sk, sk5, ok });
+            Controls.AddRange(new Control[] { z, st, t, Kart("skachat.png", 12, 88, 450, 46), t2, Kart("komponent.png", 12, 164, 300, 100), Kart("dalee.png", 340, 192, 114, 45), sk, sk5, ok });
+            if (Core.Platforms(false).Count > 0)
+            {
+                var bez = new Button { Text = "Работать без ibsrv", Left = 12, Top = 275, Width = 150, Height = 32, DialogResult = DialogResult.OK };
+                bez.Click += (s, e) => { Opcii.BezIbsrv = true; try { Opcii.Save(); } catch { } };
+                Controls.Add(bez);
+            }
             AcceptButton = ok; CancelButton = ok; ActiveControl = ok;
         }
     }
 
+    // ---------- лицензии 1С и проверка COM ----------
+    // Число рабочих мест программа не пишет: в файле .lic и в ключе HASP оно без утилит 1С не читается. Показываем только то, что видно точно.
+    class Licenzii : Form
+    {
+        readonly Baza b; readonly string platform;
+        public static List<string> Fajly()
+        {
+            Func<Environment.SpecialFolder, string> p = Environment.GetFolderPath;
+            var papki = new[] { Path.Combine(p(Environment.SpecialFolder.CommonApplicationData), @"1C\licenses"), Path.Combine(p(Environment.SpecialFolder.CommonApplicationData), @"1C\1cv8\conf"),
+                Path.Combine(p(Environment.SpecialFolder.LocalApplicationData), @"1C\1cv8\conf"), Path.Combine(p(Environment.SpecialFolder.ApplicationData), @"1C\1cv8\conf") };
+            var l = new List<string>();
+            foreach (var d in papki) try { if (Directory.Exists(d)) l.AddRange(Directory.GetFiles(d, "*.lic")); } catch { }
+            return l;
+        }
+        public static int Klyuchej() // ключи HASP в USB; -1 - Windows не ответила
+        {
+            try { using (var q = new System.Management.ManagementObjectSearcher("SELECT DeviceID FROM Win32_PnPEntity WHERE DeviceID LIKE 'USB\\\\VID_0529%'")) using (var r = q.Get()) return r.Count; }
+            catch { return -1; }
+        }
+        public static string Svodka()
+        {
+            var f = Fajly(); int k = Klyuchej(); var sb = new StringBuilder();
+            sb.AppendLine("Программные лицензии (.lic) на этом компьютере: " + (f.Count == 0 ? "нет" : f.Count.ToString()));
+            foreach (var x in f.Take(5)) sb.AppendLine("    " + x + ", от " + File.GetLastWriteTime(x).ToString("dd.MM.yyyy"));
+            sb.AppendLine("USB-ключ HASP: " + (k < 0 ? "проверить не удалось" : k == 0 ? "не вставлен" : "вставлен" + (k > 1 ? ", устройств " + k : "")));
+            if (f.Count == 0 && k == 0) sb.AppendLine("Лицензию может раздавать другой компьютер или сервер 1С, отсюда её не видно.");
+            foreach (var v in new[] { "V83", "V85" }) sb.AppendLine("COM " + v + ": " + (Type.GetTypeFromProgID(v + ".COMConnector") != null ? "зарегистрирован" : "не зарегистрирован"));
+            return sb.ToString();
+        }
+        public Licenzii(Baza b, string platform)
+        {
+            this.b = b; this.platform = platform;
+            Text = "Лицензии 1С"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(620, 372); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White;
+            Controls.Add(new TextBox { Left = 12, Top = 12, Width = 596, Height = 150, Multiline = true, ReadOnly = true, BackColor = Color.White, ScrollBars = ScrollBars.Vertical, Text = Svodka(), TabStop = false });
+            Controls.Add(new Label { Left = 12, Top = 172, Width = 596, Height = 40, Text = "Проверка базы: базовая или ПРОФ, есть ли доступ по COM (нужен ИИ-агентам и обработкам).\r\nБаза: " + (b == null ? "не выбрана" : b.Name) });
+            var u = new TextBox { Left = 130, Top = 218, Width = 200 }; var pw = new TextBox { Left = 130, Top = 248, Width = 200, UseSystemPasswordChar = true };
+            var go = new Button { Text = "Проверить COM", Left = 344, Top = 217, Width = 150, Height = 28, Enabled = b != null && !b.IsSql && platform != null };
+            var itog = new TextBox { Left = 12, Top = 280, Width = 596, Height = 48, Multiline = true, ReadOnly = true, BackColor = Color.White, BorderStyle = BorderStyle.None, TabStop = false, Text = "Пароль нигде не сохраняется." };
+            var ok = new Button { Text = "Закрыть", Left = 508, Top = 334, Width = 100, Height = 28, DialogResult = DialogResult.OK };
+            Controls.AddRange(new Control[] { new Label { Left = 12, Top = 221, Width = 116, Text = "Пользователь 1С" }, u, new Label { Left = 12, Top = 251, Width = 116, Text = "Пароль" }, pw, go, itog, ok });
+            CancelButton = ok;
+            go.Click += (s, e) =>
+            {
+                if (Core.IsRunning(b)) { itog.Text = "Базу держит сервер ibsrv. Остановите его кнопкой «Остановить сервер» и проверьте снова."; return; }
+                string str = b.Connect.TrimEnd(';') + ";" + (u.Text != "" ? "Usr=\"" + u.Text.Replace("\"", "\"\"") + "\";Pwd=\"" + pw.Text.Replace("\"", "\"\"") + "\";" : "");
+                go.Enabled = false; itog.Text = "Подключаюсь к базе по COM, до 2 минут...";
+                new Thread(() => { string t = Proverit(str, Core.Ver(platform)); try { BeginInvoke(new Action(() => { itog.Text = t; go.Enabled = true; })); } catch (InvalidOperationException) { } }) { IsBackground = true }.Start();
+            };
+        }
+        // COM 1С загружается в процесс, поэтому проверяет отдельная копия программы: упадёт она, а не окно. Строка с паролем идёт через stdin.
+        public static string Proverit(string str, int[] ver)
+        {
+            string prog = (ver.Length > 1 && ver[1] >= 5 ? "V85" : "V83") + ".COMConnector";
+            try
+            {
+                var psi = new ProcessStartInfo(typeof(Licenzii).Assembly.Location, "--com " + prog) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
+                using (var p = Process.Start(psi))
+                {
+                    var bb = Encoding.UTF8.GetBytes(str); p.StandardInput.BaseStream.Write(bb, 0, bb.Length); p.StandardInput.Close();
+                    var chit = p.StandardOutput.ReadToEndAsync();
+                    if (!p.WaitForExit(120000)) { try { p.Kill(); } catch { } return "База не ответила за 2 минуты."; }
+                    string t = chit.Result.Trim('\uFEFF', '\r', '\n', ' ');
+                    return t != "" ? t : "Проверка оборвалась, код " + p.ExitCode + ".";
+                }
+            }
+            catch (Exception ex) { return "Проверить не удалось: " + ex.Message; }
+        }
+        public static int ComDochernij(string prog)
+        {
+            string t; int kod = 1;
+            try
+            {
+                string str; using (var r = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8)) str = r.ReadToEnd();
+                var tip = Type.GetTypeFromProgID(prog);
+                if (tip == null) t = prog + " не зарегистрирован на этом компьютере. Его регистрирует администратор: regsvr32 comcntr.dll из папки bin платформы.";
+                else
+                {
+                    Func<object, string, BindingFlags, object[], object> v = (o, n, f, a) => o.GetType().InvokeMember(n, f, null, o, a);
+                    object c = v(Activator.CreateInstance(tip), "Connect", BindingFlags.InvokeMethod, new object[] { str });
+                    object m = v(c, "Metadata", BindingFlags.GetProperty, null);
+                    string imya = Convert.ToString(v(m, "Name", BindingFlags.GetProperty, null)), vers = Convert.ToString(v(m, "Version", BindingFlags.GetProperty, null));
+                    bool baz = imya.IndexOf("Базовая", StringComparison.OrdinalIgnoreCase) >= 0;
+                    t = "COM работает: программы и ИИ-агенты могут читать базу.\r\nКонфигурация: " + (imya == "" ? "пустая" : imya) + (vers == "" ? "" : " " + vers) + (imya == "" ? "" : baz ? ". Она базовая." : ". Она не базовая."); kod = 0;
+                }
+            }
+            catch (Exception ex) { var e = ex; while (e is TargetInvocationException && e.InnerException != null) e = e.InnerException; int hr = Marshal.GetHRForException(e); bool dll = e.Message.IndexOf("8007007e", StringComparison.OrdinalIgnoreCase) >= 0 || hr == unchecked((int)0x8007007E);
+                t = dll ? prog + " зарегистрирован, но его файла comcntr.dll на месте нет. Администратору: regsvr32 comcntr.dll из папки bin нужной платформы."
+                    : "COM не подключился. Ответ 1С: " + e.Message.Trim() + (e.Message.Contains("не обнаружена") ? "" : "\r\nПроверьте имя и пароль. Если они верны: в базовой версии доступа по COM нет, нужна ПРОФ."); }
+            using (var o = Console.OpenStandardOutput()) { var bb = Encoding.UTF8.GetBytes(t); o.Write(bb, 0, bb.Length); }
+            return kod;
+        }
+    }
+
+    // ---------- адреса компьютера и доступ по сети (40727, Михаил, 23.12.2026) ----------
+    class Adres
+    {
+        public string Ip, Vid;
+        public override string ToString() { return Ip + "  -  " + Vid; }
+    }
+    static class Set
+    {
+        // Метка в папке базы: сервер слушает все сетевые карты. Нет метки - только этот компьютер (так по умолчанию).
+        static string Flag(Baza b) { return Path.Combine(Core.BaseDir(b), "set.txt"); }
+        public static bool Otkryt(Baza b) { return File.Exists(Flag(b)); }
+        public static void Zapisat(Baza b, bool otkryt)
+        {
+            Directory.CreateDirectory(Core.BaseDir(b));
+            if (otkryt) File.WriteAllText(Flag(b), "Доступ по сети включён " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8);
+            else if (File.Exists(Flag(b))) File.Delete(Flag(b));
+        }
+        // Как сервер слушает на самом деле, а не что записано в настройке.
+        public static bool SlushaetVse(int port)
+        {
+            try { return IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x => x.Port == port && !IPAddress.IsLoopback(x.Address)); }
+            catch { return false; }
+        }
+        public static bool Seryj(IPAddress a) // адрес внутренней сети: из интернета напрямую не виден
+        {
+            var x = a.GetAddressBytes();
+            return x[0] == 10 || x[0] == 127 || (x[0] == 172 && x[1] >= 16 && x[1] <= 31) || (x[0] == 192 && x[1] == 168) || (x[0] == 169 && x[1] == 254) || (x[0] == 100 && x[1] >= 64 && x[1] <= 127);
+        }
+        static bool Est(string s, params string[] chto) { return chto.Any(c => s.IndexOf(c, StringComparison.OrdinalIgnoreCase) >= 0); }
+        public static string Vid(IPAddress a, string karta, bool? dhcp)
+        {
+            var x = a.GetAddressBytes();
+            string vydan = dhcp == null ? "" : dhcp.Value ? ", выдаёт роутер (DHCP), может смениться" : ", статичный";
+            if (Est(karta, "Radmin")) return "Radmin VPN, постоянный";
+            if (Est(karta, "ZeroTier", "Tailscale", "Hamachi", "WireGuard", "Amnezia", "OpenVPN", "TAP-", "Wintun", "VPN")) return "VPN: " + karta.Split('|')[0].Trim();
+            if (Est(karta, "VirtualBox", "VMware", "Hyper-V", "vEthernet", "WSL", "Docker")) return "виртуальная сеть этого компьютера";
+            if (x[0] == 100 && x[1] >= 64 && x[1] <= 127) return "внутренний адрес провайдера" + vydan;
+            return (Seryj(a) ? "локальный IP" : "выделенный IP на сетевой карте") + vydan;
+        }
+        // Опрос всех включённых сетевых карт. Первые два - этот компьютер и его имя.
+        public static List<Adres> Vse()
+        {
+            var l = new List<Adres> { new Adres { Ip = "127.0.0.1", Vid = "только этот компьютер" }, new Adres { Ip = Environment.MachineName, Vid = "имя компьютера, для своей сети" } };
+            var n = new List<KeyValuePair<int, Adres>>();
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    var pr = ni.GetIPProperties();
+                    bool? dhcp = null; try { dhcp = pr.GetIPv4Properties().IsDhcpEnabled; } catch { }
+                    foreach (var u in pr.UnicastAddresses)
+                    {
+                        if (u.Address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) continue;
+                        var x = u.Address.GetAddressBytes(); if (x[0] == 169 && x[1] == 254) continue; // карта адреса не получила
+                        var a = new Adres { Ip = u.Address.ToString(), Vid = Vid(u.Address, ni.Name + " | " + ni.Description, dhcp) };
+                        n.Add(new KeyValuePair<int, Adres>(a.Vid.StartsWith("локальный") ? 0 : a.Vid.StartsWith("выделенный") ? 1 : a.Vid.StartsWith("Radmin") ? 2 : a.Vid.StartsWith("виртуальная") ? 4 : 3, a));
+                    }
+                }
+            }
+            catch (Exception ex) { Core.Zhurnal("Опрос сетевых карт: " + ex.Message); }
+            l.AddRange(n.OrderBy(k => k.Key).Select(k => k.Value));
+            return l;
+        }
+        // Внешний IP видно только снаружи: спрашиваем сайт. Ничего, кроме самого запроса, не отправляем.
+        public static string Vneshnij()
+        {
+            foreach (var u in new[] { "https://api.ipify.org", "https://ipv4.icanhazip.com", "https://ifconfig.me/ip" })
+                try
+                {
+                    var rq = (HttpWebRequest)WebRequest.Create(u); rq.Timeout = 6000; rq.UserAgent = "curl/8";
+                    using (var rs = rq.GetResponse()) using (var r = new StreamReader(rs.GetResponseStream()))
+                    {
+                        string t = r.ReadToEnd().Trim(); IPAddress a;
+                        if (Regex.IsMatch(t, @"^\d{1,3}(\.\d{1,3}){3}$") && IPAddress.TryParse(t, out a)) return t;
+                    }
+                }
+                catch { }
+            return null;
+        }
+        // Статичный ли внешний IP, изнутри узнать нельзя. Помним, с какого дня он один и тот же.
+        public static string NeMenyalsya(string ip)
+        {
+            string f = Path.Combine(Core.Home, "vneshnij-ip.txt"), segodnya = DateTime.Now.ToString("dd.MM.yyyy");
+            try
+            {
+                if (File.Exists(f)) { var t = File.ReadAllText(f).Split('\t'); if (t.Length == 2 && t[0] == ip) return t[1] == segodnya ? "запомнили сегодня" : "не менялся с " + t[1]; if (t.Length == 2) { File.WriteAllText(f, ip + "\t" + segodnya); return "сменился, раньше был " + t[0]; } }
+                File.WriteAllText(f, ip + "\t" + segodnya);
+            }
+            catch { }
+            return "запомнили сегодня";
+        }
+        // Правило брандмауэра Windows на порты этой базы. Windows спросит разрешение администратора. false - человек отказался.
+        public static bool Brandmauer(Porty p, bool otkryt)
+        {
+            string imya = "ibsrv Запуск 1С " + p.Http, del = "netsh advfirewall firewall delete rule name=\"" + imya + "\"";
+            string add = "netsh advfirewall firewall add rule name=\"" + imya + "\" dir=in action=allow protocol=TCP localport=" + p.Http + "," + p.Reg + "," + p.RangeLo + "-" + p.RangeHi;
+            try
+            {
+                using (var c = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + del + (otkryt ? " & " + add : "")) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden })) return c.WaitForExit(20000) && (!otkryt || c.ExitCode == 0);
+            }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+        }
+    }
+
     // ---------- окно публикации ----------
+    // DialogResult.Retry - человек сменил доступ по сети, сервер базы надо перезапустить.
     class Publikaciya : Form
     {
-        public Publikaciya(string name, Porty p)
+        readonly ComboBox adr = new ComboBox { Left = 236, Top = 12, Width = 370, DropDownWidth = 560, DropDownStyle = ComboBoxStyle.DropDownList };
+        readonly Label info = new Label { Left = 14, Top = 74, Width = 592, Height = 54, ForeColor = Color.DimGray };
+        readonly List<Action> obnovit = new List<Action>();
+        readonly bool vse;
+        string Host { get { return ((Adres)adr.SelectedItem).Ip; } }
+        public Publikaciya(Baza b, Porty p)
         {
-            Text = "Публикация: " + name;
+            vse = Set.SlushaetVse(p.Http);
+            Text = "Публикация: " + b.Name;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(620, 300);
+            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(620, 418);
             Font = new Font("Segoe UI", 9.5f); BackColor = Color.White;
-            string root = "http://127.0.0.1:" + p.Http;
+            Controls.Add(new Label { Left = 14, Top = 16, Width = 220, Text = "Адрес в ссылках" });
+            foreach (var a in Set.Vse()) adr.Items.Add(a);
+            var dostup = new CheckBox { Left = 14, Top = 44, Width = 340, Height = 26, Text = "Доступ с других компьютеров", Checked = vse, AutoCheck = false };
+            var vn = new Button { Left = 416, Top = 42, Width = 190, Height = 28, Text = "Узнать внешний IP" };
+            Controls.AddRange(new Control[] { adr, dostup, vn, info });
+            Func<string> root = () => "http://" + Host + ":" + p.Http;
             var rows = new[] {
-                new[] { "Веб-клиент (браузер)", root + "/ru_RU/" },
-                new[] { "Тонкий клиент «На веб-сервере»", root },
-                new[] { "OData", root + "/odata/standard.odata/" },
-                new[] { "HTTP-сервисы", root + "/hs/<имя сервиса>/" },
-                new[] { "Веб-сервисы", root + "/ws/<имя сервиса>?wsdl" },
-                new[] { "Конфигуратор (с 8.3.23)", "Srvr=\"127.0.0.1:" + p.Reg + "\";Ref=\"" + Core.IbName(p) + "\";" },
+                new KeyValuePair<string, Func<string>>("Веб-клиент (браузер)", () => root() + "/ru_RU/"),
+                new KeyValuePair<string, Func<string>>("Тонкий клиент «На веб-сервере»", root),
+                new KeyValuePair<string, Func<string>>("OData", () => root() + "/odata/standard.odata/"),
+                new KeyValuePair<string, Func<string>>("HTTP-сервисы", () => root() + "/hs/<имя сервиса>/"),
+                new KeyValuePair<string, Func<string>>("Веб-сервисы", () => root() + "/ws/<имя сервиса>?wsdl"),
+                new KeyValuePair<string, Func<string>>("Конфигуратор (с 8.3.23)", () => "Srvr=\"" + Host + ":" + p.Reg + "\";Ref=\"" + Core.IbName(p) + "\";"),
             };
-            int y = 14;
+            int y = 132;
             foreach (var r in rows)
             {
-                Controls.Add(new Label { Left = 14, Top = y + 4, Width = 220, Text = r[0] });
-                Controls.Add(new TextBox { Left = 236, Top = y, Width = 290, Text = r[1], ReadOnly = true, BackColor = Color.White });
-                string val = r[1];
-                var bc = new Button { Left = 532, Top = y - 1, Width = 74, Height = 26, Text = val.StartsWith("http") && !val.Contains("<") ? "Открыть" : "Копировать" };
-                bc.Click += (s, e) => { if (bc.Text == "Открыть") Process.Start(val); else Clipboard.SetText(val); };
+                var f = r.Value; bool otkr = r.Key.StartsWith("Веб-клиент") || r.Key.StartsWith("Тонкий") || r.Key == "OData";
+                Controls.Add(new Label { Left = 14, Top = y + 4, Width = 220, Text = r.Key });
+                var tb = new TextBox { Left = 236, Top = y, Width = 266, ReadOnly = true, BackColor = Color.White }; Controls.Add(tb);
+                obnovit.Add(() => tb.Text = f());
+                var bc = new Button { Left = 508, Top = y - 1, Width = 98, Height = 26, Text = otkr ? "Открыть" : "Копировать" };
+                bc.Click += (s, e) => { if (otkr) Process.Start(f()); else Clipboard.SetText(f()); };
                 Controls.Add(bc);
                 y += 34;
             }
-            Controls.Add(new Label { Left = 14, Top = y + 2, Width = 590, Height = 52, ForeColor = Color.DimGray,
-                Text = "Публикует сам сервер базы: IIS и Apache не нужны. Адреса работают на этом компьютере, пока сервер запущен. OData отвечает, если в базе включён состав OData. HTTPS сервер 1С не умеет: нужен промежуточный веб-сервер (nginx, IIS ARR)." });
-            var close = new Button { Text = "Закрыть", Left = 506, Top = 262, Width = 100, Height = 28, DialogResult = DialogResult.OK };
-            Controls.Add(close); AcceptButton = close;
+            Controls.Add(new Label { Left = 14, Top = y + 2, Width = 592, Height = 38, ForeColor = Color.DimGray,
+                Text = "Публикует сам сервер базы, IIS и Apache не нужны. OData отвечает, если в базе включён состав OData. HTTPS сервер 1С не умеет: нужен веб-сервер перед ним (nginx, IIS ARR)." });
+            var close = new Button { Text = "Закрыть", Left = 506, Top = 380, Width = 100, Height = 28, DialogResult = DialogResult.OK };
+            Controls.Add(close); AcceptButton = CancelButton = close;
+            adr.SelectedIndexChanged += (s, e) => Pokazat(); adr.SelectedIndex = 0;
+            dostup.Click += (s, e) =>
+            {
+                string t = vse ? "Закрыть доступ с других компьютеров?" : "Открыть базу для других компьютеров?\r\n\r\nЕё увидят все, кто достаёт до этого компьютера по сети. Если у пользователей базы нет паролей, войдёт любой. Связь идёт по HTTP, без шифрования. В интернет без VPN так базу не открывайте.\r\n\r\nWindows спросит разрешение администратора для брандмауэра.";
+                if (MessageBox.Show(this, t + "\r\n\r\nСервер базы перезапустится, открытые сеансы закроются. Сначала сохраните работу.", Text, MessageBoxButtons.YesNo, vse ? MessageBoxIcon.Question : MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                if (!Set.Brandmauer(p, !vse) && !vse) { MessageBox.Show(this, "Правило брандмауэра не добавлено, доступ не открыт.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                Set.Zapisat(b, !vse); DialogResult = DialogResult.Retry;
+            };
+            vn.Click += (s, e) =>
+            {
+                vn.Enabled = false; vn.Text = "Спрашиваю...";
+                new Thread(() => { string ip = Set.Vneshnij(); try { BeginInvoke(new Action(() => { vn.Enabled = true; vn.Text = "Узнать внешний IP"; Vneshnij(ip); })); } catch (InvalidOperationException) { } }) { IsBackground = true }.Start();
+            };
+        }
+        void Vneshnij(string ip)
+        {
+            if (ip == null) { MessageBox.Show(this, "Сайты не ответили. Проверьте интернет.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            var est = adr.Items.Cast<Adres>().FirstOrDefault(a => a.Ip == ip);
+            if (est == null) { est = new Adres { Ip = ip, Vid = "внешний IP роутера, " + Set.NeMenyalsya(ip) }; adr.Items.Add(est); }
+            adr.SelectedItem = est; Pokazat();
+        }
+        void Pokazat()
+        {
+            foreach (var a in obnovit) a();
+            var v = (Adres)adr.SelectedItem; string t;
+            if (v.Ip == "127.0.0.1") t = "Ссылки работают только на этом компьютере.";
+            else if (v.Vid.StartsWith("внешний")) t = "Этот IP у роутера или VPN, а не у компьютера. Чтобы войти из интернета, на роутере нужен проброс порта. Статичный ли IP, точно скажет провайдер.";
+            else if (v.Vid.StartsWith("выделенный")) t = "Этот IP стоит прямо на сетевой карте: компьютер виден из интернета.";
+            else if (v.Vid.StartsWith("Radmin") || v.Vid.StartsWith("VPN")) t = "Ссылки откроются у тех, кто в той же сети VPN.";
+            else if (v.Vid.StartsWith("виртуальная")) t = "Ссылки откроются только в виртуальных машинах этого компьютера.";
+            else if (v.Vid.StartsWith("имя")) t = "Ссылки откроются в своей сети. Если имя не находится, возьмите локальный IP.";
+            else t = "Ссылки откроются в своей локальной сети.";
+            bool nado = v.Ip != "127.0.0.1" && !vse;
+            info.Text = t + (nado ? "\r\nСейчас сервер отвечает только этому компьютеру. Поставьте галочку «Доступ с других компьютеров»." : "");
+            info.ForeColor = nado ? Color.Firebrick : Color.DimGray;
         }
     }
 
@@ -885,6 +1144,7 @@ namespace DevZapusk
         static string F { get { return Path.Combine(Core.Home, "nastrojka.txt"); } }
         // Platform - релиз (имя папки платформы). Otchety - журнал ошибки: ask - спрашивать, da - отправлять сразу, net - не отправлять
         public static string Platform = "", OnExit = "ask", Otchety = "ask";
+        public static bool BezIbsrv; // базы открывает обычная 1С, автономный сервер не нужен
         public static void Load()
         {
             try
@@ -895,12 +1155,12 @@ namespace DevZapusk
                     int i = l.IndexOf('='); if (i < 0) continue;
                     string k = l.Substring(0, i).Trim().TrimStart('﻿'), v = l.Substring(i + 1).Trim();
                     if (k == "platforma") Platform = v.Contains("\\") ? Path.GetFileName(v) : v;
-                    else if (k == "vyhod") OnExit = v; else if (k == "otchety") Otchety = v;
+                    else if (k == "vyhod") OnExit = v; else if (k == "otchety") Otchety = v; else if (k == "rezhim") BezIbsrv = v == "bez_ibsrv";
                 }
             }
             catch { }
         }
-        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit, "otchety=" + Otchety }, new UTF8Encoding(true)); }
+        public static void Save() { File.WriteAllLines(F, new[] { "platforma=" + Platform, "vyhod=" + OnExit, "otchety=" + Otchety, "rezhim=" + (BezIbsrv ? "bez_ibsrv" : "ibsrv") }, new UTF8Encoding(true)); }
     }
 
     // ---------- журнал ошибки разработчику ----------
@@ -1212,22 +1472,22 @@ namespace DevZapusk
         DateTime stamp;
         List<Baza> bases = new List<Baza>();
         List<string> platforms = Core.Platforms();
-        Button bEnt, bDes, bPub, bStop, bEdit, bDel;
+        Button bEnt, bDes, bPub, bStop, bEdit, bDel, bRezh;
         bool busy;
 
         public Glavnoe()
         {
             Text = Versiya.Imya;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(818, 450);
-            MinimumSize = new Size(834, 489);
+            ClientSize = new Size(818, 479);
+            MinimumSize = new Size(834, 518);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var cap = new Label { Text = "Информационные базы", Left = 9, Top = 5, AutoSize = true, ForeColor = Color.FromArgb(0, 128, 60) };
             // Рамка списка - своя, тёмно-серая со всех сторон: стандартная почти не видна.
-            var ramka = new Panel { Left = 12, Top = 26, Width = 340, Height = 286, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
+            var ramka = new Panel { Left = 12, Top = 26, Width = 340, Height = 315, Padding = new Padding(1), BackColor = Color.FromArgb(120, 120, 120),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
             list.BorderStyle = BorderStyle.None; list.Dock = DockStyle.Fill; ramka.Controls.Add(list);
             list.View = View.Details; list.FullRowSelect = true; list.HideSelection = false; list.MultiSelect = false;
@@ -1252,15 +1512,14 @@ namespace DevZapusk
             list.Font = new Font("Segoe UI", 9.5f);
             list.DoubleClick += (s, e) => Go(false);
 
-            conn.Left = 10; conn.Top = 317; conn.Width = 342; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            status.Left = 10; status.Top = 335; status.Width = 342; status.AutoEllipsis = true; status.Height = 32; status.ForeColor = Color.FromArgb(110, 60, 170);
+            conn.Left = 10; conn.Top = 346; conn.Width = 342; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            status.Left = 10; status.Top = 364; status.Width = 342; status.AutoEllipsis = true; status.Height = 32; status.ForeColor = Color.FromArgb(110, 60, 170);
             status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            warn.Left = 10; warn.Top = 370; warn.Width = 342; warn.Height = 48; warn.ForeColor = Color.Firebrick;
+            warn.Left = 10; warn.Top = 399; warn.Width = 342; warn.Height = 48; warn.ForeColor = Color.Firebrick;
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            warn.Text = "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через эту программу запрещён лицензией 1С.";
 
             // Реклама ИИ-агента и контакты, справа под кнопками.
-            var rek = new Panel { Left = 366, Top = 324, Width = 440, Height = 88, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var rek = new Panel { Left = 366, Top = 353, Width = 440, Height = 88, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             var fiol = Color.FromArgb(110, 60, 170);
             rek.Controls.Add(new Label { Text = "ИИ-агент для 1С", Left = 8, Top = 4, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
             rek.Controls.Add(new Label { Text = "Вносит документы по фото, ищет ошибки, сверяет налоги, присылает отчёты по деньгам и долгам.", Left = 10, Top = 27, Width = 298, Height = 34 });
@@ -1322,11 +1581,16 @@ namespace DevZapusk
             tip.SetToolTip(btop, "Рейтинг ИИ-агентов.\r\n" + Ssylka.Top);
             var bvk = Btn("ВК разработчика", "vk", x2, 287, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
             tip.SetToolTip(bvk, "Страница разработчика ВКонтакте.\r\n" + Ssylka.Vk);
-            var bx = Btn("Выход", "dver", x + 440 - 92, 418, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            bRezh = Btn("", "server", x, 316, w, (s, e) => Rezhim(!Opcii.BezIbsrv));
+            tip.SetToolTip(bRezh, "Через ibsrv: базу открывает автономный сервер, есть веб-клиент, OData и публикация.\r\nБез ibsrv: базу открывает обычная 1С с вашей лицензией, ставить ничего не нужно.");
+            var bLic = Btn("Лицензии 1С", "kod", x2, 316, w, (s, e) => { var b = Sel(); using (var f = new Licenzii(b, b == null ? null : Core.PickPlatform(b, Opcii.Platform))) f.ShowDialog(this); });
+            tip.SetToolTip(bLic, "Какие лицензии видны на этом компьютере, базовая база или ПРОФ, работает ли COM.");
+            NadpisiRezhima();
+            var bx = Btn("Выход", "dver", x + 440 - 92, 447, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            var git = Ssylka.Make(10, 424, 342); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var git = Ssylka.Make(10, 453, 342); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, ramka, rek, conn, status, warn, link, git });
-            if (platforms.Count > 0) status.Text = "Найден ibsrv: 1С " + Core.Title(platforms[0]) + (platforms.Count > 1 ? " и ещё " + (platforms.Count - 1) : "") + ".";
+            if (platforms.Count > 0) status.Text = (Opcii.BezIbsrv ? "Режим без ibsrv: 1С " : "Найден ibsrv: 1С ") + Core.Title(platforms[0]) + (platforms.Count > 1 ? " и ещё " + (platforms.Count - 1) : "") + ".";
             if (platforms.Count == 0) status.Text = Core.PochemuNet().Split('\r')[0];
             Reload();
             var t = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -1391,7 +1655,7 @@ namespace DevZapusk
             zapoln = true;
             cbRel.Items.Clear(); cbRel.Items.Add("Релиз: как у базы");
             foreach (var n in platforms.Select(p => Path.GetFileName(p)).Distinct()) cbRel.Items.Add(n);
-            bezIbsrv = Core.Platforms(false).Where(p => !platforms.Contains(p)).ToList();
+            bezIbsrv = Opcii.BezIbsrv ? new List<string>() : Core.Platforms(false).Where(p => !platforms.Contains(p)).ToList();
             foreach (var p in bezIbsrv) cbRel.Items.Add(Path.GetFileName(p) + (Core.Is32(p) ? " x86" : "") + " - нет ibsrv");
             int i = Opcii.Platform == "" ? 0 : cbRel.Items.IndexOf(Opcii.Platform);
             if (i < 0) { i = 0; Opcii.Platform = ""; }
@@ -1446,6 +1710,11 @@ namespace DevZapusk
         void Run(Baza b, Action<Porty, string> after)
         {
             if (b == null) return;
+            if (Opcii.BezIbsrv) // публикация и ссылки: без сервера их некому отдавать
+            {
+                if (MessageBox.Show(this, "Веб-клиент, OData, ссылки и публикация работают только через ibsrv. Переключить режим?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                Rezhim(false); if (Opcii.BezIbsrv) return;
+            }
             if (!b.CanServe)
             {
                 MessageBox.Show(this, "«" + b.Name + "» подключена к кластеру 1С (" + b.Connect + ").\r\nОткройте её обычной 1С. Чтобы открыть её через автономный сервер, добавьте её как SQL-базу (нужна лицензия разработчика).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1489,9 +1758,41 @@ namespace DevZapusk
             }) { IsBackground = true }.Start();
         }
 
+        // ---------- режим: через ibsrv или обычной 1С ----------
+        void NadpisiRezhima()
+        {
+            bRezh.Text = Opcii.BezIbsrv ? "Работать через ibsrv" : "Работать без ibsrv";
+            warn.Text = Opcii.BezIbsrv ? "Режим без ibsrv: базы открывает обычная 1С, лицензия нужна ваша. Веб-клиента, OData и публикации в этом режиме нет."
+                : "Только для разработки и тестов. Без лицензии - файловые базы, до 3 сеансов. Реальный учёт через ibsrv без лицензии запрещён 1С.";
+        }
+        void Rezhim(bool bez)
+        {
+            if (!bez && Core.Platforms(true).Count == 0) { using (var f = new Podskazka()) f.ShowDialog(this); return; }
+            Opcii.BezIbsrv = bez; platforms = Core.Platforms(); Relizy(); NadpisiRezhima(); Vybor(); RefreshState();
+            Status(bez ? "Базы открывает обычная 1С." : "Базы открывает автономный сервер ibsrv.");
+        }
+        void GoObychno(Baza b, bool designer)
+        {
+            try
+            {
+                if (b.IsSql) { MessageBox.Show(this, "SQL-базу из этого списка открывает только ibsrv. Обычной 1С нужна база в кластере.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                string pl = Core.PickPlatform(b, Opcii.Platform);
+                if (pl == null && (platforms = Core.Platforms()).Count > 0) { Relizy(); pl = Core.PickPlatform(b, Opcii.Platform); }
+                if (pl == null) { MessageBox.Show(this, platforms.Count == 0 ? "1С на этом компьютере не найдена." : "Нет подходящей платформы 1С. Выберите другой релиз справа.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                if (Core.IsRunning(b))
+                {
+                    if (MessageBox.Show(this, "Базу держит её сервер ibsrv. Остановить его и открыть обычной 1С? Открытые сеансы закроются.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    UseWaitCursor = true; try { Core.StopServer(b); } finally { UseWaitCursor = false; } RefreshState();
+                }
+                Core.RunObychno(b, pl, designer); Status("Открываю «" + b.Name + "» в 1С " + Core.Title(pl) + " без ibsrv.");
+            }
+            catch (Exception ex) { Err(ex, b); }
+        }
+
         void Go(bool designer)
         {
             var b = Sel(); if (b == null) return;
+            if (Opcii.BezIbsrv) { GoObychno(b, designer); return; }
             if (b.CanServe && !Smena(b)) return;
             string platform = PlatformFor(b);
             if (designer && platform != null && !Core.DesignerDirect(platform))
@@ -1503,7 +1804,23 @@ namespace DevZapusk
             Run(b, (p, pl) => Core.RunClient(b, pl, p, designer));
         }
 
-        void Pub() { var b = Sel(); Run(b, (p, pl) => { using (var f = new Publikaciya(b.Name, p)) f.ShowDialog(this); }); }
+        void Pub() { Pub(Sel()); }
+        void Pub(Baza b)
+        {
+            Run(b, (p, pl) =>
+            {
+                using (var f = new Publikaciya(b, p)) if (f.ShowDialog(this) != DialogResult.Retry) return;
+                // Доступ по сети сменили: сервер слушает по-новому только после перезапуска.
+                Lock(true); Status("Перезапускаю сервер «" + b.Name + "»...");
+                new Thread(() =>
+                {
+                    bool ok = false;
+                    try { Core.StopServer(b); ok = true; }
+                    catch (Exception ex) { Status(""); BeginInvoke(new Action(() => Err(ex, b))); }
+                    finally { BeginInvoke(new Action(() => { Lock(false); RefreshState(); if (ok) Pub(b); })); }
+                }) { IsBackground = true }.Start();
+            });
+        }
 
         void StopSel()
         {
@@ -1604,7 +1921,7 @@ namespace DevZapusk
         //   DevZapusk.exe --stop-all              остановить все серверы программы
         static int Cli(string[] args)
         {
-            string otvet = Path.Combine(Core.Home, "otvet.txt");
+            string otvet = Path.Combine(Core.Home, "otvet.txt"); Opcii.BezIbsrv = false; // команды управляют серверами ibsrv
             var sb = new StringBuilder();
             int code = 0;
             var all = Core.ReadBases();
@@ -1664,6 +1981,7 @@ namespace DevZapusk
             Opcii.Load();
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2: старый .NET сам его не включает
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { var ex = e.ExceptionObject as Exception; if (ex != null) Otchet.Upala(ex); };
+            if (args.Length > 1 && args[0] == "--com") return Licenzii.ComDochernij(args[1]);
             if (args.Length > 0 && args[0].StartsWith("--"))
             {
                 if (!File.Exists(Soglasie.Flag)) { File.WriteAllText(Path.Combine(Core.Home, "otvet.txt"), "Сначала откройте программу и примите условия (только для разработки).", new UTF8Encoding(true)); return 4; }
