@@ -26,7 +26,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.11"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.12"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -747,6 +747,7 @@ namespace DevZapusk
         public const string Tel = "+7-904-061-7240";
         public const string Agent = Url + "agent.html";
         public const string ServerRf = Url + "server-rf.html";
+        public const string Vk = "https://vk.ru/mixa_novikov";
         public const string WhatsApp = "https://wa.me/79040617240";
         public const string Telegram = "https://t.me/Mixail_1C";
         // У MAX нет ссылки на чат по номеру телефона, поэтому копируем номер.
@@ -882,9 +883,11 @@ namespace DevZapusk
             tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);
             var bb = Btn("Скачать Бэкапер 1С", x, 522, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
             tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
-            var brf = Btn("Арендовать сервер", x, 562, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
-            tip.SetToolTip(brf, "Серверы в России и других странах: тарифы и заказ.\r\n" + Ssylka.ServerRf);
-            var bx = Btn("Выход", x, 614, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            var brf = Btn("Арендовать сервер", x, 558, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
+            tip.SetToolTip(brf, "Серверы в России и других странах: тарифы и заказ.\r\nСсылка реферальная, скидка 20% на первый заказ.\r\n" + Ssylka.ServerRf);
+            var bvk = Btn("ВК разработчика", x, 590, w, (s, e) => Ssylka.Otkryt(Ssylka.Vk));
+            tip.SetToolTip(bvk, "Страница разработчика ВКонтакте.\r\n" + Ssylka.Vk);
+            var bx = Btn("Выход", x, 636, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             var git = Ssylka.Make(16, 652, 420); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, rek, conn, status, warn, link, git });
