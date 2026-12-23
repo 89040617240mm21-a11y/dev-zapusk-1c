@@ -26,7 +26,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.9"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.11"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -746,7 +746,7 @@ namespace DevZapusk
         public const string Bekap = "https://helpme1s.ru/bekuper-1s-rezervnye-kopii-buxgalterii";
         public const string Tel = "+7-904-061-7240";
         public const string Agent = Url + "agent.html";
-        public const string Server = Url + "server.html";
+        public const string ServerRf = Url + "server-rf.html";
         public const string WhatsApp = "https://wa.me/79040617240";
         public const string Telegram = "https://t.me/Mixail_1C";
         // У MAX нет ссылки на чат по номеру телефона, поэтому копируем номер.
@@ -820,8 +820,8 @@ namespace DevZapusk
             list.Font = new Font("Segoe UI", 9.5f);
             list.DoubleClick += (s, e) => Go(false);
 
-            conn.Left = 16; conn.Top = 556; conn.Width = 620; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            status.Left = 16; status.Top = 576; status.Width = 620; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
+            conn.Left = 16; conn.Top = 556; conn.Width = 420; conn.AutoEllipsis = true; conn.Height = 18; conn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            status.Left = 16; status.Top = 576; status.Width = 420; status.AutoEllipsis = true; status.Height = 18; status.ForeColor = Color.FromArgb(110, 60, 170);
             status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             warn.Left = 16; warn.Top = 602; warn.Width = 430; warn.Height = 44; warn.ForeColor = Color.Firebrick;
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -882,11 +882,11 @@ namespace DevZapusk
             tip.SetToolTip(bo, "Обновлятор-1С: обновление и копии всех баз сразу.\r\n" + Ssylka.Obnov);
             var bb = Btn("Скачать Бэкапер 1С", x, 522, w, (s, e) => Ssylka.Otkryt(Ssylka.Bekap));
             tip.SetToolTip(bb, "Бэкапер 1С: резервные копии баз.\r\n" + Ssylka.Bekap);
-            var bsr = Btn("Арендовать сервер Германия", x, 562, w, (s, e) => Ssylka.Otkryt(Ssylka.Server));
-            tip.SetToolTip(bsr, "Серверы в Германии от 119 руб. в месяц: тарифы и заказ.\r\n" + Ssylka.Server);
+            var brf = Btn("Арендовать сервер", x, 562, w, (s, e) => Ssylka.Otkryt(Ssylka.ServerRf));
+            tip.SetToolTip(brf, "Серверы в России и других странах: тарифы и заказ.\r\n" + Ssylka.ServerRf);
             var bx = Btn("Выход", x, 614, w, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
-            var git = Ssylka.Make(16, 652, 628); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            var git = Ssylka.Make(16, 652, 420); git.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.AddRange(new Control[] { cap, lp, cbRel, cbBit, ramka, rek, conn, status, warn, link, git });
             if (platforms.Count == 0) status.Text = "Не найдена платформа 1С с автономным сервером (ibsrv.exe, версия 8.3.14 и новее).";
             Reload();
