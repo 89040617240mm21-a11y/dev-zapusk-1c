@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.0.17"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
+    static class Versiya { public const string Nomer = "1.0.18"; public const string Imya = "ibsrv Запуск 1С релиз " + Nomer; }
 
     class Baza
     {
@@ -481,6 +481,8 @@ namespace DevZapusk
                 exe = Path.Combine(bin, "1cv8c.exe");
                 args = "ENTERPRISE /WS\"http://127.0.0.1:" + p.Http + "\"";
             }
+            // Файловой базе через ibsrv своя лицензия на этом ПК не нужна: не ищем её, тогда 1С не показывает окно «Отключить использование локальной лицензии?».
+            if (!designer && !b.IsSql && (b.AddParams ?? "").IndexOf("UseHwLicenses", StringComparison.OrdinalIgnoreCase) < 0) args += " /UseHwLicenses-";
             if (!string.IsNullOrEmpty(b.AddParams)) args += " " + b.AddParams;
             Zhurnal((designer ? "Конфигуратор: " : "Предприятие: ") + b.Name + " | " + exe + " " + Mask(args));
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false });
