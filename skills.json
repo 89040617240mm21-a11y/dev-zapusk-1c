@@ -2,164 +2,402 @@
  "skills": [
   {
    "name": "1c-bazy-na-pk-klienta",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-bazy-na-pk-klienta/SKILL.md",
+   "files": [
+    "skills/1c-bazy-na-pk-klienta/SKILL.md"
+   ],
    "bytes": 2071,
    "sha256": "8e293b85274d8e9399b3827c65ff6275e5275cf6aee0f48fb6a59940d73d14ce",
    "description": "База 1С не в нашем облаке, а на компьютере клиента — найти базы утилитой «Найти базы 1С», прочитать конфигурацию и версию из 1CD без 1С, проверить серверную базу на ПК (localhost) OneScript-ом, передать файлы по SSH через Radmin/ZeroTier. Включать, когда база у клиента на ПК или его сервере."
   },
   {
    "name": "1c-bezopasnost-mosta",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-bezopasnost-mosta/SKILL.md",
+   "files": [
+    "skills/1c-bezopasnost-mosta/SKILL.md"
+   ],
    "bytes": 2872,
    "sha256": "0031a1af0d894876df6fb347cc5987548126212593372c0c83bacce6b8fa215b",
    "description": "Правила безопасности, когда ИИ (ChatGPT, Codex, Claude) работает с живой базой 1С — только чтение, отдельный пользователь, хранение пароля, запись в базу только после копии и подтверждения. Использовать перед любым подключением ИИ к базе 1С и при разработке мостика 1С → ChatGPT."
   },
   {
    "name": "1c-buhuchet-riski",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-buhuchet-riski/SKILL.md",
+   "files": [
+    "skills/1c-buhuchet-riski/SKILL.md"
+   ],
    "bytes": 12140,
    "sha256": "90f30b8448ebf79fc6405d584d55282be9c51cf51bc2534025d0c0719d89edec",
    "description": "Налоговые риски и ошибки учёта в базах 1С (БП 3.0, УТ, УНФ, ЗУП): УСН и НДС 5/7 %, порог 20 млн, НПД, патент, вычеты и «технички», дробление, 115-ФЗ, наличные, МРОТ, НДФЛ, ЕНС — где видно в 1С, ложные тревоги, как законно объяснить клиенту и что предложить. Включать при разборе базы и вопросах о налогах, лимитах, блокировке счёта."
   },
   {
    "name": "1c-com-po-ssh",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-com-po-ssh/SKILL.md",
+   "files": [
+    "skills/1c-com-po-ssh/SKILL.md"
+   ],
    "bytes": 11154,
    "sha256": "4b9d953a8eff7bcf621a6a0010684d12897a29fdd0b23bd39b0d2db919f394d5",
    "description": "Запуск COM/JScript/OneScript-скриптов к базам 1С на серверах и ПК клиентов по SSH — кодировка UTF-16 для cscript, обратные слэши, пустой вывод, передача файла без scp, EncodedCommand, таймауты, фон. Включать каждый раз, когда скрипт к базе надо выполнить на удалённой машине."
   },
   {
    "name": "1c-com-zaprosy",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-com-zaprosy/SKILL.md",
+   "files": [
+    "skills/1c-com-zaprosy/SKILL.md"
+   ],
    "bytes": 12367,
    "sha256": "96ca9282ff10e3ae018774856275f34ae5a222ae1d714fd9888744cca9aa5fd0",
    "description": "Чтение и правка баз 1С через COM (JScript/OneScript/PowerShell) и запросы 1С — проверенные приёмы и грабли администратора: кириллица, версия коннектора 8.3/8.5, псевдонимы, падения COM (AccessViolation, tcmalloc), «COMОбъект» вместо NULL, остатки и обороты регистра бухгалтерии, граница конца месяца, закрытие и перезакрытие месяца БП, ОперацияБух с движениями. Использовать при любом скрипте или запросе к базе 1С."
   },
   {
    "name": "1c-ep-kriptopro-markirovka",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-ep-kriptopro-markirovka/SKILL.md",
+   "files": [
+    "skills/1c-ep-kriptopro-markirovka/SKILL.md"
+   ],
    "bytes": 12471,
    "sha256": "80fd80e0ac5ad6db77f1787bb246edab07922ec35eec594ee942ac0d10eacbdd",
    "description": "Электронная подпись, КриптоПро, Рутокен, маркировка и касса в 1С — при продаже маркировки просит подпись и виснет, «неправильный пароль к закрытому ключу» при верном ПИН, ГИС МТ, повтор номеров коробов (Хамелеон ЦРПТ), ошибка trpn.keydisk.ru. Включать при жалобах на подпись, кассу, маркировку."
   },
   {
    "name": "1c-ishodniki",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-ishodniki/SKILL.md",
+   "files": [
+    "skills/1c-ishodniki/SKILL.md",
+    "skills/1c-ishodniki/licenzii/1c-bsl-proverka-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-cfe-zaimstvovanie-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-cfe-zaimstvovanie-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-epf-proverka-xml-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-epf-proverka-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-forma-svyazi-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-forma-svyazi-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-izmenenie-po-kodu-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-izmenenie-po-kodu-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-mxl-po-xml-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-mxl-po-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-prava-po-xml-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-prava-po-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-skd-po-xml-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-skd-po-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-xdto-po-xml-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-xdto-po-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-celostnost-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-celostnost-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-svyazi-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-svyazi-LICENSE-mcp1c-aya-bench.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-vygruzka-LICENSE-cc-1c-skills.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-vygruzka-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-xml-vygruzka-LICENSE-mcp1c-aya-bench.txt",
+    "skills/1c-ishodniki/licenzii/1c-zapros-po-xml-LICENSE-claude-code-skills-1c.txt",
+    "skills/1c-ishodniki/licenzii/1c-zapros-po-xml-LICENSE-mcp1c-aya-bench.txt",
+    "skills/1c-ishodniki/razdely/1c-bsl-proverka.md",
+    "skills/1c-ishodniki/razdely/1c-cfe-zaimstvovanie.md",
+    "skills/1c-ishodniki/razdely/1c-epf-proverka-xml.md",
+    "skills/1c-ishodniki/razdely/1c-forma-svyazi.md",
+    "skills/1c-ishodniki/razdely/1c-izmenenie-po-kodu.md",
+    "skills/1c-ishodniki/razdely/1c-mxl-po-xml.md",
+    "skills/1c-ishodniki/razdely/1c-prava-po-xml.md",
+    "skills/1c-ishodniki/razdely/1c-skd-po-xml.md",
+    "skills/1c-ishodniki/razdely/1c-xdto-po-xml.md",
+    "skills/1c-ishodniki/razdely/1c-xml-celostnost.md",
+    "skills/1c-ishodniki/razdely/1c-xml-svyazi.md",
+    "skills/1c-ishodniki/razdely/1c-xml-vygruzka.md",
+    "skills/1c-ishodniki/razdely/1c-zapros-po-xml.md"
+   ],
    "bytes": 4746,
    "sha256": "9e12b80166ebb17049f59a5fc42f94e44440e9668d3d6a266f00298cc8c8a852",
    "description": "Работа с исходниками 1С в XML-выгрузке (DumpConfigToFiles) без базы: найти объект и связи (подписки, вызовы, движения), проверить запрос, форму, СКД, MXL, права, XDTO, EPF и CFE до сборки, проверка BSL. Включать, когда есть выгрузка конфигурации или нужно понять, где и как устроено в типовой."
   },
   {
    "name": "1c-obnovlenie-bez-obnovlyatora",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-obnovlenie-bez-obnovlyatora/SKILL.md",
+   "files": [
+    "skills/1c-obnovlenie-bez-obnovlyatora/SKILL.md"
+   ],
    "bytes": 4261,
    "sha256": "6ecb97472c74442fee518c42bebef1f63fe6f960bdf99dbda23bec5db370d713",
    "description": "Обновить файловую базу 1С (БП и др.) вручную — Конфигуратор пакетно (/UpdateCfg /UpdateDBCfg) по цепочке релизов и обработчики обновления через COM, задание от SYSTEM, остановка пула IIS. Включать, когда Обновлятор не справляется или нужно обновить одну базу руками."
   },
   {
    "name": "1c-obnovlyator-bazy",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-obnovlyator-bazy/SKILL.md",
+   "files": [
+    "skills/1c-obnovlyator-bazy/SKILL.md"
+   ],
    "bytes": 3215,
    "sha256": "3af71fc4d16778c55f03133eb67e2fd2139e464f3b1732f0eb244617af53212e",
    "description": "Найти базу клиента на серверах (по сотовому, ИНН, ссылке публикации), Обновлятор 1С — почему база не обновляется, падает обновление БП, пустые копии, копии не приходят в Telegram, нарезка копий, отчёты прогонов; ИТС в базе и окно «Проверка правомерности»; OData-публикация. Использовать, когда нужно найти базу, понять, почему база не обновляется или нет копий, прописать ИТС или подключиться по OData."
   },
   {
    "name": "1c-obrabotki-pisat",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-obrabotki-pisat/SKILL.md",
+   "files": [
+    "skills/1c-obrabotki-pisat/SKILL.md"
+   ],
    "bytes": 1967,
    "sha256": "01cf565c01299e1727f77e0b81122a25f11247673aab69d74b97f29905a39f15",
    "description": "Написать или доработать внешнюю обработку, отчёт или расширение 1С (.epf/.erf/.cfe) — сначала конфигурация и версия клиента, поиск примера в нашей библиотеке (274 разобранных файла), СведенияОВнешнейОбработке (БСП), директивы &НаКлиенте/&НаСервере, шаблоны печатной формы, заполнения, загрузки из Excel, отчёта на СКД. Включать, когда нужна своя обработка или чужую надо понять/переделать."
   },
   {
    "name": "1c-odata-konfiguracii",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-odata-konfiguracii/SKILL.md",
+   "files": [
+    "skills/1c-odata-konfiguracii/SKILL.md"
+   ],
    "bytes": 6266,
    "sha256": "15d84dda5e19f066c121dc7cfe77bef8722181b8316b64ed6638e33120c5965e",
    "description": "Что за программа 1С (БП 3.0, УТ 11, ERP/КА, УНФ, Розница 2.3/3.0, ЗУП 3.1) и какие регистры брать для выручки, маржи, денег, долгов, склада, налогов, зарплаты — через COM-запросы и OData (в т.ч. 1cfresh). Знаки долгов, грабли OData. Включать, когда считаешь цифры бизнеса клиента или читаешь базу по OData."
   },
   {
    "name": "1c-onescript-obnovlyator",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-onescript-obnovlyator/SKILL.md",
+   "files": [
+    "skills/1c-onescript-obnovlyator/SKILL.md"
+   ],
    "bytes": 4807,
    "sha256": "e7d2425a0f942e0f851ce17e5286ec6830b61e9f2a6a67b582565ea4da0ad002",
    "description": "Скрипты OneScript для вкладки «Скрипты» Обновлятора-1С и своих прогонов по базам — каркас, объект updater, свой COM-коннектор для 8.5, освобождение COM, CSV, тестовый стенд, Запросник и zap_run по SSH, массовый прогон, лечебные скрипты. Включать, когда нужен скрипт по одной или многим базам 1С."
   },
   {
    "name": "1c-perenos-dannyh",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-perenos-dannyh/SKILL.md",
+   "files": [
+    "skills/1c-perenos-dannyh/SKILL.md"
+   ],
    "bytes": 14025,
    "sha256": "1656d92e533e1e108cd3ed659948385aba7567e4a529c91a9a30ecb049a7e932",
    "description": "Перенос и синхронизация данных между базами 1С — по OData (1cfresh, 1capp, наш кластер), из базовой БП во Фреш через data_dump, справочники с тем же Ref_Key, обмен ЗУП↔БП по COM без веб-публикации, перенос зарплаты БП 3.0 → ЗУП 3.1. Включать при переносе справочников/документов и настройке обмена."
   },
   {
    "name": "1c-pravila-raboty",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-pravila-raboty/SKILL.md",
+   "files": [
+    "skills/1c-pravila-raboty/SKILL.md"
+   ],
    "bytes": 6910,
    "sha256": "64348f6870b7730f6bcc0382c832c98d1c7049341ae5c38303e637d656592de6",
    "description": "Главные правила работы с базами 1С и как читать этот набор навыков — копия перед любым изменением, база не удаляется, сначала смотрим саму базу и журнал регистрации, порядок входа, пароли, что делать после обновления, жалоба на доработки, налоговые риски, где держать базы. Включать перед любой работой с базой 1С, особенно перед изменением данных, обновлением, обработкой или скриптом."
   },
   {
    "name": "1c-proverka-bazy",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-proverka-bazy/SKILL.md",
+   "files": [
+    "skills/1c-proverka-bazy/SKILL.md"
+   ],
    "bytes": 7009,
    "sha256": "b9a8179e6f60a47f2faa071213e8f03e1ae6ada577b1ec46cc28dd808845f4d2",
    "description": "Проверка баз 1С клиента (БП 3.0, ЗУП, УТ 11, УНФ) скриптом «Проверка баз для клиента» (1c-base-check): прогон по многим базам, светофор, журнал регистрации, ложные тревоги, отчёт клиенту. Включать на «проверь базу», «прогони через тест», разбор отчёта проверки, правку скрипта."
   },
   {
    "name": "1c-server-klaster",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-server-klaster/SKILL.md",
+   "files": [
+    "skills/1c-server-klaster/SKILL.md"
+   ],
    "bytes": 3523,
    "sha256": "94729cc0fd1a89425dab48a0f9e1684e899a7e58cc6522da8d36c04cb4efc876",
    "description": "Сервер 1С и SQL Server на серверах — тормоза у всех или одной базы, rphost съел память, лимит памяти и ежедневный перезапуск rphost, конфликт блокировок native=1222, зависшие сеансы и веб-сеансы (пул IIS), канал забит, хостер режет CPU, журнал SQL растёт, перезапуск службы, rac/ras. Использовать, когда база тормозит, висит, не записывается документ или нужно обслужить кластер."
   },
   {
    "name": "1c-tipovye-zadachi",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-tipovye-zadachi/SKILL.md",
+   "files": [
+    "skills/1c-tipovye-zadachi/SKILL.md"
+   ],
    "bytes": 20965,
    "sha256": "cc5f0b076423e438acb56f1a2458f74d46d513a7afa403540e50b4cc211be3ec",
    "description": "Типовые обращения клиентов по 1С: «клиент пишет X» → что обычно значит → что проверить → как решить → сколько часов. Тормоза, блокировки, обновление, закрытие месяца, ЭДО, касса и маркировка, обмен ЗУП↔БП, перенос, КУДиР, свёртка, OData. Включать, как только клиент пишет о проблеме по 1С, до ответа ему."
   },
   {
    "name": "1c-uchet-recepty",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-uchet-recepty/SKILL.md",
+   "files": [
+    "skills/1c-uchet-recepty/SKILL.md"
+   ],
    "bytes": 27400,
    "sha256": "bcb13a141e043c871841eebdaa3e288d74792145cec37cefc25e7aff9c715bb4",
    "description": "Технические рецепты по учёту в типовых 1С (БП 3.0, ЗУП, УНФ): скрытый документ и функциональные опции, взносы директора с МРОТ задним числом, КУДиР после патента (УСН.03), перенос 60.01↔60.02, неверные курсовые разницы, склад и цены, нормы-не-ошибки, описание релиза с its.1c.ru. Включать, когда чиним конкретную учётную проблему в базе."
   },
   {
    "name": "1c-ut-cifry-chestno",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-ut-cifry-chestno/SKILL.md",
+   "files": [
+    "skills/1c-ut-cifry-chestno/SKILL.md"
+   ],
    "bytes": 4060,
    "sha256": "cf7db403e34ed273e8290055c1596919207cc4071ff430d3ca7b45da9aca982d",
    "description": "Как честно считать цифры бизнеса из 1С:Управление торговлей — выручка, маржа, прибыль, долги, деньги, склад, клиенты и менеджеры — и как не показать руководителю неверную цифру. Использовать, когда ИИ отвечает на вопросы руководителя о цифрах из 1С или строит отчёт."
   },
   {
    "name": "1c-ut-odata-chtenie",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-ut-odata-chtenie/SKILL.md",
+   "files": [
+    "skills/1c-ut-odata-chtenie/SKILL.md"
+   ],
    "bytes": 5017,
    "sha256": "d4b6a2935cc5f6215f6e161ca6a01af9ec1fd4096d146e0d4901132bae60b904",
    "description": "Чтение данных 1С:Управление торговлей 11 через стандартный OData-интерфейс (standard.odata) — адреса, вход, фильтры, остатки и обороты регистров, постраничное чтение, проверенные грабли. Использовать при любом запросе к 1С по OData и при разработке мостика 1С → ChatGPT."
   },
   {
    "name": "1c-zaprosy-grabli",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-zaprosy-grabli/SKILL.md",
+   "files": [
+    "skills/1c-zaprosy-grabli/SKILL.md"
+   ],
    "bytes": 3202,
    "sha256": "6b1f0062eca890310b0d3f613698fd70c8816c849333e5210044c86dafd490b3",
    "description": "Язык запросов 1С и HTTP-сервисы в расширении — проверенные грабли (запрещённые псевдонимы, падения платформы, виртуальные таблицы, запросы в цикле). Использовать, когда мостик к 1С делают через свой HTTP-сервис в расширении или пишут запросы 1С."
   },
   {
    "name": "1c-zhurnal-registracii",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/1c-zhurnal-registracii/SKILL.md",
+   "files": [
+    "skills/1c-zhurnal-registracii/SKILL.md"
+   ],
    "bytes": 3182,
    "sha256": "b1777b5c55b5b50c839da255fee87d136afa8494c2926a2662c19cba05a3c536",
    "description": "Журнал регистрации 1С — кто, когда и что менял, входы людей, фоновые задания, ошибки, мёртвая ли база; чтение файлов 1Cv8Log (.lgp/.lgf) без пароля базы (файловые и серверные) и через COM ВыгрузитьЖурналРегистрации. Включать при «кто изменил/удалил», «почему висит», «пользуются ли базой», при любом разборе базы."
   },
   {
+   "name": "issledovanie-ibsrv",
+   "vid": "issledovanie",
+   "avtor": "oblako.tech",
+   "file": "skills/issledovanie-ibsrv/SKILL.md",
+   "files": [
+    "skills/issledovanie-ibsrv/SKILL.md"
+   ],
+   "bytes": 2906,
+   "sha256": "a5c66e1b447b7cb2a793d235d46a511f5ddebf3fe1a4bfe922e3dcd1fd489025",
+   "description": "Исследование - что умеет и чего не умеет автономный сервер 1С ibsrv, сколько сеансов без лицензии, почему база занята, где 32 бита не подходят, команды ibcmd. Включать на ibsrv, ibcmd, «автономный сервер», запуск базы 1С без кластера и IIS."
+  },
+  {
+   "name": "issledovanie-ii-i-cifry-1c",
+   "vid": "issledovanie",
+   "avtor": "oblako.tech",
+   "file": "skills/issledovanie-ii-i-cifry-1c/SKILL.md",
+   "files": [
+    "skills/issledovanie-ii-i-cifry-1c/SKILL.md"
+   ],
+   "bytes": 3345,
+   "sha256": "125f4906054c56ac185eef511df5b6ef2766abc9217a1f7a33cc27faf30ffb5a",
+   "description": "Исследование - насколько ИИ верно читает цифры из базы 1С по COM и OData, где ошибается и как это исправить. Включать, когда агент сам пишет запрос к базе 1С или OData и человеку нужны деньги, долги, продажи."
+  },
+  {
+   "name": "issledovanie-routery-iz-rossii",
+   "vid": "issledovanie",
+   "avtor": "oblako.tech",
+   "file": "skills/issledovanie-routery-iz-rossii/SKILL.md",
+   "files": [
+    "skills/issledovanie-routery-iz-rossii/SKILL.md"
+   ],
+   "bytes": 11522,
+   "sha256": "70bf63bea51f526e0df6b53488ff79dfe489902264495bcb46386917597e5187",
+   "description": "Исследование - какие роутеры и поставщики моделей ИИ отвечают из России без VPN, где бесплатно, у кого открытый код. Включать, когда человек выбирает, какой ИИ или API подключить, или роутер не отвечает из России."
+  },
+  {
+   "name": "issledovanie-skolko-agentov-nuzhno",
+   "vid": "issledovanie",
+   "avtor": "oblako.tech",
+   "file": "skills/issledovanie-skolko-agentov-nuzhno/SKILL.md",
+   "files": [
+    "skills/issledovanie-skolko-agentov-nuzhno/SKILL.md"
+   ],
+   "bytes": 1986,
+   "sha256": "7b420952e83d5f2920080275d7448b6ad09ead1ac48d23100bf2b15dfd328735",
+   "description": "Исследование - когда помощники, мозговой штурм и длинные правила помогают, а когда только тратят время и токены. Включать, когда решаешь, звать ли субагентов, проверяющего или писать длинные инструкции."
+  },
+  {
    "name": "kopiya-bazy-1c",
+   "vid": "navyk",
+   "avtor": "oblako.tech",
    "file": "skills/kopiya-bazy-1c/SKILL.md",
+   "files": [
+    "skills/kopiya-bazy-1c/SKILL.md"
+   ],
    "bytes": 5268,
    "sha256": "fd963e9f91269c8dcb3122a62fc84fb89463a2df1ecb18d2ac6828779690b476",
    "description": "Копия базы 1С перед любым изменением (правка данных, обновление, проведение, обработки, свёртка, перенос, обмен, лечебный скрипт) — горячая копия 1CD, база занята веб-сеансами, тестовая копия, выгрузка .dt клиенту, диск с ошибками, архив вместо удаления. Использовать каждый раз, когда собираешься что-то менять в базе клиента."
+  },
+  {
+   "name": "orkestrator",
+   "vid": "komanda",
+   "avtor": "oblako.tech",
+   "file": "skills/orkestrator/SKILL.md",
+   "files": [
+    "skills/orkestrator/SKILL.md"
+   ],
+   "bytes": 2796,
+   "sha256": "14be2da7180b891d49e1ddcba619622a70682f2fcd07c2a3eaeaa62d84b62e37",
+   "description": "Оркестратор - делит большую задачу на части, раздаёт помощникам, которые работают одновременно, проверяет и собирает итог. Включать на «оркестратор», «раздай помощникам», «сделай под ключ», когда в задаче три и больше независимых частей."
+  },
+  {
+   "name": "podelitsya-navykom",
+   "vid": "komanda",
+   "avtor": "oblako.tech",
+   "file": "skills/podelitsya-navykom/SKILL.md",
+   "files": [
+    "skills/podelitsya-navykom/SKILL.md"
+   ],
+   "bytes": 2297,
+   "sha256": "c46e507d3c9eaeee1e3a903d181a151c4182e82c2755ac9532ac9317def85310",
+   "description": "Записать решённую задачу как навык или исследование и подготовить к отправке всем. Включать на «запиши как навык», «поделись навыком», «сохрани рецепт», «оформи исследование»."
+  },
+  {
+   "name": "shturm",
+   "vid": "komanda",
+   "avtor": "oblako.tech",
+   "file": "skills/shturm/SKILL.md",
+   "files": [
+    "skills/shturm/SKILL.md"
+   ],
+   "bytes": 2707,
+   "sha256": "4b41b244c2c79805885c1404174874f21195fd959f8c26dd79d56dba3d0bd508",
+   "description": "Мозговой штурм - три помощника с разными ролями отвечают независимо, затем сверка и один ответ. Включать на «штурм», «мозговой штурм», «второе мнение», «посоветуй, что лучше» и перед важным или необратимым решением."
   }
  ]
 }
