@@ -120,23 +120,57 @@ namespace DevZapusk
         }
     }
 
-    // Вопрос в Режиме ИИ Google. Программа только открывает браузер человека: ответ он читает там, сама она Google не читает.
+    // Вопрос или весь чат в Режиме ИИ Google. Программа только открывает браузер человека: ответ он читает там, сама она Google не читает.
     static class IiGoogle
     {
-        public const string Pusto = "https://www.google.com/ai"; const int Predel = 2000; // длиннее Windows может не передать браузеру
-        static string Flag { get { return Path.Combine(Core.Home, "ii-google.txt"); } }
+        public const string Pusto = "https://www.google.com/ai";
+        // Проверено 24.12.2026: ссылку в 34 тыс. знаков Google принял целиком, 76 тыс. - ошибка 413. Поле вопроса вмещает 30 тыс. букв, файл .txt на 60 тыс. прочитан до конца.
+        const int Windows = 2000, Ssylka30 = 30000, Pole = 29000;
+        static string Flag { get { return Path.Combine(Core.Home, "ii-google-chat.txt"); } }
         public static string Tekst(string v)
         {
             v = Regex.Replace(v.Trim(), "\\b(пароль|password|pwd|логин|login)([ \\t]+)(?=[^\\s]*\\d)[^\\s]+", "$1 ***", RegexOptions.IgnoreCase); // «пароль Qwe123» без двоеточия
             v = Otchet.Skryt(Regex.Replace(v, "(?<!\\d)\\d{3}-\\d{3}-\\d{3}[ -]?\\d{2}(?!\\d)", "[СНИЛС]"));
             return v == "" || Regex.IsMatch(v, "1[СCсc]") ? v : "1С:Предприятие. " + v;
         }
-        // null - вопрос не помещается в ссылку, его надо вставить из буфера.
-        public static string Adres(string tekst) { string a = "https://www.google.com/search?udm=50&q=" + Uri.EscapeDataString(tekst); return a.Length <= Predel ? a : null; }
+        // Ответы по базе и файлам: там бывают фирмы, суммы и имена, поэтому про них спрашиваем отдельно.
+        public static bool Lichnoe(Replika x) { return x.Rezhim == "база" || x.Rezhim.EndsWith("файлы") || x.Fajly.Count > 0 || x.Stroki.Count > 0; }
+        public static List<Replika> Otvety(Chat c) { return c.R.Where(x => !x.Szhato && x.V != "" && x.O != "").ToList(); }
+        // Задание стоит первым: Google читает его раньше чата, и файлу не нужен отдельный вопрос.
+        public static string Chat(List<Replika> l, string vopros)
+        {
+            var sb = new StringBuilder(vopros == ""
+                ? "Проверь этот чат про 1С:Предприятие. Отвечал другой ИИ, он мог ошибиться. Сверь ответы со свежими источниками: названия разделов и кнопок 1С, ставки, сроки, законы. Напиши по-русски и коротко: 1) что неверно и как правильно, со ссылкой; 2) что устарело; 3) чего не хватает. Верное перечисли одной строкой.\n"
+                : "Ниже чат про 1С:Предприятие, в самом конце новый вопрос. Ответь по-русски на новый вопрос с учётом чата. Увидишь ошибку в прежних ответах - скажи о ней.\n");
+            int n = 0; foreach (var x in l) { n++; sb.Append("\nВОПРОС " + n + ":\n" + x.V.Trim() + (x.Kart.Count > 0 ? "\n[к вопросу была картинка, здесь её нет]" : "") + "\n\nОТВЕТ " + n + ":\n" + x.O.Trim() + (x.Zapros == "" ? "" : "\nЗапрос: " + x.Zapros.Trim()) + "\n"); }
+            if (vopros != "") sb.Append("\nНОВЫЙ ВОПРОС:\n" + vopros + "\n"); return Tekst(sb.ToString().Replace("\r", ""));
+        }
+        public static string Adres(string t) { return t.Length > Ssylka30 ? null : Uglom("https://www.google.com/search?udm=50&q=" + Uri.EscapeDataString(t)); }
+        static string Uglom(string a) { return a.Length <= Ssylka30 ? a : null; }
+        // Длинную ссылку Windows сама не передаёт, поэтому запускаем браузер человека напрямую. Программа и её параметры - из настроек Windows.
+        public static ProcessStartInfo Brauzer(string url)
+        {
+            string id = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice", "ProgId", null) as string; if (string.IsNullOrEmpty(id) || id.StartsWith("IE.")) return null;
+            var m = Regex.Match(Microsoft.Win32.Registry.GetValue("HKEY_CLASSES_ROOT\\" + id + "\\shell\\open\\command", "", null) as string ?? "", "^\\s*(?:\"([^\"]+\\.exe)\"|(\\S+\\.exe))\\s+(.*%1.*)$", RegexOptions.IgnoreCase); if (!m.Success) return null;
+            string exe = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value, a = m.Groups[3].Value.Replace("%1", url); return File.Exists(exe) && exe.Length + a.Length < 32000 ? new ProcessStartInfo(exe, a) { UseShellExecute = false } : null;
+        }
+        // Возвращает, что человеку делать дальше. Пусто - всё ушло само.
+        public static string Otkryt(string t)
+        {
+            string a = Adres(t); if (a != null && a.Length <= Windows) { Ssylka.Otkryt(a); return ""; }
+            if (a != null) try { var p = Brauzer(a); if (p != null) { using (Process.Start(p)) { } return ""; } } catch (Exception ex) { Core.Zhurnal("Google: браузер не принял длинную ссылку: " + ex.Message); }
+            VBufer(t); Ssylka.Otkryt(Pusto); return "Чат длинный. В браузере нажмите Ctrl+V, потом Enter.";
+        }
+        // До 29 тыс. букв - текстом: его примет любой браузер без входа в Google. Больше - файлом, он вставляется теми же клавишами.
+        static void VBufer(string t)
+        {
+            if (t.Length <= Pole) Clipboard.SetText(t.Replace("\n", "\r\n").Length <= Pole ? t.Replace("\n", "\r\n") : t);
+            else { string d = Path.Combine(Core.Home, "google"), f = Path.Combine(d, "chat.txt"); Directory.CreateDirectory(d); File.WriteAllText(f, t.Replace("\n", "\r\n"), new UTF8Encoding(true)); Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { f }); }
+        }
         public static bool Mozhno(Form w)
         {
             if (File.Exists(Flag)) return true;
-            if (MessageBox.Show(w, "Вопрос откроется в вашем браузере, в бесплатном Режиме ИИ Google. Ответ читайте там, в чат программы он не попадёт.\r\n\r\nGoogle получит только текст вопроса. Телефоны, почту, пароли и длинные номера программа скроет. Имена людей и фирм она не узнаёт: уберите их сами.\r\n\r\nКартинки, файлы и данные базы не отправляются.\r\n\r\nОткрыть Google?", w.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
+            if (MessageBox.Show(w, "Google откроется в вашем браузере, в бесплатном Режиме ИИ. Ответ читайте там, в чат программы он не попадёт.\r\n\r\nGoogle получит текст этого чата: вопросы, ответы и новый вопрос. Телефоны, почту, пароли и длинные номера программа скроет. Имена людей и фирм она не узнаёт: уберите их сами.\r\n\r\nКартинки и файлы не отправляются. Про ответы по вашей базе программа спросит отдельно.\r\n\r\nОткрыть Google?", w.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
             try { File.WriteAllText(Flag, "Согласие " + DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss"), Encoding.UTF8); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return true;
         }
@@ -149,7 +183,7 @@ namespace DevZapusk
         readonly PoleChata chat = new PoleChata { ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Color.White, Dock = DockStyle.Fill, DetectUrls = true, HideSelection = false };
         readonly DataGridView tab = new DataGridView { Dock = DockStyle.Bottom, Height = 200, Visible = false, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells };
         readonly PoleVvoda vvod = new PoleVvoda { Multiline = true, BorderStyle = BorderStyle.None, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10.5f), AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
-        readonly ComboBox gde = Spis(172), model = Spis(176), usilie = Spis(132), kak = Spis(134);
+        readonly ComboBox gde = Spis(152), model = Spis(212), usilie = Spis(130), kak = Spis(124);
         readonly CheckBox vyvod = new CheckBox { Text = "Таблицу в ИИ", AutoSize = true, Visible = false, Margin = new Padding(6, 6, 0, 0) };
         readonly Button go = new Button { Text = "Отправить", Width = 112, Height = 32, Dock = DockStyle.Right }, plus = new Button { Text = "+", Width = 32, Height = 27, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 11f, FontStyle.Bold), Margin = new Padding(0, 0, 6, 0) };
         readonly FlowLayoutPanel vlozh = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 74, Visible = false, WrapContents = false, AutoScroll = true };
@@ -200,8 +234,8 @@ namespace DevZapusk
             gde.Items.Add("Общий вопрос по 1С"); gde.Items.Add(b == null ? "База: выберите её в списке" : "База «" + b.Name + "»"); gde.Items.Add("База в интернете: OData, 1С:Фреш..."); gde.Items.Add("Файлы из папки..."); gde.SelectedIndex = 0; gde.DropDownWidth = 300;
             Modeli(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "imya", "" }, { "vid", "DeepSeek V4.1 Flash" }, { "kartinki", true } } }); usilie.Items.AddRange(new object[] { "Усилие: быстрое", "Усилие: низкое", "Усилие: высокое" }); usilie.SelectedIndex = 1; kak.Items.AddRange(new object[] { "Один ответ", "Мозговой штурм", "Оркестратор" }); kak.SelectedIndex = 1; kak.DropDownWidth = 150;
             Vybor(false); model.SelectedIndexChanged += (s, e) => { if (gruzim) return; if (model.SelectedIndex == model.Items.Count - 1) { gruzim = true; model.SelectedIndex = predMod; gruzim = false; BeginInvoke(new Action(Routery)); } else predMod = model.SelectedIndex; }; foreach (var x in new[] { model, usilie, kak }) x.SelectedIndexChanged += (s, e) => { if (!gruzim) Vybor(true); usilie.Enabled = Svoya() == null; sost.Invalidate(); };
-            model.DropDown += (s, e) => otkryt = true; model.DropDownClosed += (s, e) => otkryt = false;
-            gde.SelectedIndexChanged += (s, e) => Istochnik(); bGoo.Click += (s, e) => VGoogle(); pods.SetToolTip(bGoo, "Бесплатно: вопрос откроется в вашем браузере, в Режиме ИИ Google.\r\nПустое поле - уйдёт прошлый вопрос этого чата. Базу и файлы Google не видит.");
+            model.DropDown += (s, e) => { otkryt = true; hod.Text = Katalog.SilaKorotko; }; model.DropDownClosed += (s, e) => otkryt = false;
+            gde.SelectedIndexChanged += (s, e) => Istochnik(); bGoo.Click += (s, e) => VGoogle(); vvod.TextChanged += (s, e) => KnGoogle(); pods.SetToolTip(bGoo, "Бесплатно, в вашем браузере, в Режиме ИИ Google.\r\nПоле пустое: Google проверит ответы этого чата и найдёт ошибки.\r\nНаписали вопрос: он уйдёт вместе со всем чатом."); pods.SetToolTip(model, Katalog.SilaChto + "\r\nОценка дана при самом высоком усилии: при низком модель слабее.\r\n«Около» - прошлая версия той же оценки, новую модель не проходила.");
             pods.SetToolTip(usilie, "Быстрое: без размышлений. Низкое: модель немного думает. Высокое: думает долго, отвечает точнее."); pods.SetToolTip(kak, "Один ответ: быстро. Мозговой штурм: три модели или роли отвечают, ещё один шаг сверяет.\r\nОркестратор: делит большую задачу на части, помощники делают их одновременно, потом проверка и сборка.\r\nПодключите свои роутеры, и в штурме будут спорить модели разных авторов."); pods.SetToolTip(vyvod, "Отправить строки найденной таблицы ИИ, чтобы он сделал выводы"); pods.SetToolTip(plus, "Картинка, скриншот или текстовый файл. Скриншот можно вставить и клавишами Ctrl+V"); pods.SetToolTip(sost, "Контекст - сколько разговора модель держит в памяти. Заполнится - программа сама сожмёт начало. Щёлкните, чтобы сжать сейчас.");
             // действия
             go.Font = new Font(Font, FontStyle.Bold); go.Click += (s, e) => { if (zanyat) Stop(); else Sprosit(); };
@@ -228,9 +262,12 @@ namespace DevZapusk
         // Сначала модели нашего роутера, потом роутеры человека, последней строкой - подключить ещё.
         void Modeli(List<Dictionary<string, object>> l)
         {
-            string byl = model.Text; gruzim = true; modeli = l; svoi.Clear(); var moi = Katalog.Moi(); foreach (var p in moi.Concat(gotovye.Where(g => moi.All(q => q.Id != g.Id)))) foreach (var m in p.Modeli) svoi.Add(new KeyValuePair<Podkl, ModelR>(p, m)); model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid")); foreach (var x in svoi) model.Items.Add(x.Value.Imya + " · " + x.Key.Imya + (x.Key.Gotov ? OpenAi.Korotko(x.Key) ? ", без ключа, вопрос до 700 знаков" : ", без ключа" : "")); model.Items.Add("Ещё роутеры: подключить со своим ключом...");
-            int i = model.Items.IndexOf(byl); model.SelectedIndex = predMod = i >= 0 && i < model.Items.Count - 1 ? i : 0; model.DropDownWidth = 430; model.MaxDropDownItems = 16; gruzim = false; usilie.Enabled = Svoya() == null;
+            string byl = BezSily(model.Text); gruzim = true; modeli = l; svoi.Clear(); var moi = Katalog.Moi(); foreach (var p in moi) foreach (var m in p.Modeli) svoi.Add(new KeyValuePair<Podkl, ModelR>(p, m)); svoi.AddRange(gotovye.Where(g => moi.All(q => q.Id != g.Id)).SelectMany(g => g.Modeli.Select(m => new KeyValuePair<Podkl, ModelR>(g, m))).OrderByDescending(x => Katalog.Sila(x.Value.Imya))); model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid") + Katalog.SilaT(Js.Str(x, "vid"))); foreach (var x in svoi) model.Items.Add(x.Value.Imya + Katalog.SilaT(x.Value.Imya) + " · " + x.Key.Imya + (x.Key.Gotov ? OpenAi.Korotko(x.Key) ? ", без ключа, вопрос до 700 знаков" : ", без ключа" : "")); model.Items.Add("Ещё роутеры: подключить со своим ключом...");
+            int i = Nomer(byl); model.SelectedIndex = predMod = i >= 0 && i < model.Items.Count - 1 ? i : 0; model.DropDownWidth = 500; model.MaxDropDownItems = 16; gruzim = false; usilie.Enabled = Svoya() == null;
         }
+        // Выбор помним без силы: оценка в каталоге меняется, а выбранная модель должна остаться.
+        static string BezSily(string t) { return Regex.Replace(t, " · сила (около )?\\d+", ""); }
+        int Nomer(string t) { for (int i = 0; i < model.Items.Count; i++) if (BezSily(model.Items[i].ToString()) == BezSily(t)) return i; return -1; }
         KeyValuePair<Podkl, ModelR>? Svoya() { int i = model.SelectedIndex - modeli.Count; return i >= 0 && i < svoi.Count ? svoi[i] : (KeyValuePair<Podkl, ModelR>?)null; }
         void Routery() { using (var f = new RouteryOkno()) { f.ShowDialog(this); if (f.Izmeneno) { Modeli(modeli); Vybor(true); sost.Invalidate(); } } }
         // Кто отвечает: первой - выбранная модель, за ней по одной от каждого другого роутера, до трёх.
@@ -243,15 +280,15 @@ namespace DevZapusk
         {
             string f = Path.Combine(Core.Home, "ii-vybor.txt"); try
             {
-                if (pisat) { File.WriteAllLines(f, new[] { model.Text, usilie.SelectedIndex.ToString(), kak.SelectedIndex.ToString() }, Encoding.UTF8); return; }
-                if (!File.Exists(f)) return; var l = File.ReadAllLines(f, Encoding.UTF8); int u; gruzim = true; if (l.Length > 2) { int i = model.Items.IndexOf(l[0]); if (i >= 0 && i < model.Items.Count - 1) model.SelectedIndex = predMod = i; if (int.TryParse(l[1], out u) && u >= 0 && u < 3) usilie.SelectedIndex = u; if (int.TryParse(l[2], out u) && u >= 0 && u < 3) kak.SelectedIndex = u; }
+                if (pisat) { File.WriteAllLines(f, new[] { BezSily(model.Text), usilie.SelectedIndex.ToString(), kak.SelectedIndex.ToString() }, Encoding.UTF8); return; }
+                if (!File.Exists(f)) return; var l = File.ReadAllLines(f, Encoding.UTF8); int u; gruzim = true; if (l.Length > 2) { int i = Nomer(l[0]); if (i >= 0 && i < model.Items.Count - 1) model.SelectedIndex = predMod = i; if (int.TryParse(l[1], out u) && u >= 0 && u < 3) usilie.SelectedIndex = u; if (int.TryParse(l[2], out u) && u >= 0 && u < 3) kak.SelectedIndex = u; }
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { } finally { gruzim = false; usilie.Enabled = Svoya() == null; }
         }
         void Sostoyanie(object s, PaintEventArgs e)
         {
             var r = c.R.LastOrDefault(x => x.Zanyato > 0); int zan = r == null ? 0 : r.Szhato ? r.Vyhod : r.Zanyato, iz = r != null && r.Kontekst > 0 ? r.Kontekst : kontekst; double d = Math.Min(1, (double)zan / iz); var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            string a = (model.Text.Length > 40 ? model.Text.Substring(0, 38) + "..." : model.Text) + (kak.Visible && kak.SelectedIndex > 0 ? " + " + kak.Text.ToLower() : "") + (usilie.Enabled ? "  ·  " + usilie.Text.ToLower() : "") + "  ·  контекст"; string t = Tys(zan) + " из " + Tys(iz) + " (" + Math.Round(d * 100) + " %)  ·  в чате " + Tys(c.R.Sum(x => x.Vhod + x.Vyhod)) + " токенов, " + c.R.Sum(x => x.Rub).ToString("0.00") + " ₽";
+            string mt = BezSily(model.Text), a = (mt.Length > 40 ? mt.Substring(0, 38) + "..." : mt) + (kak.Visible && kak.SelectedIndex > 0 ? " + " + kak.Text.ToLower() : "") + (usilie.Enabled ? "  ·  " + usilie.Text.ToLower() : "") + "  ·  контекст"; string t = Tys(zan) + " из " + Tys(iz) + " (" + Math.Round(d * 100) + " %)  ·  в чате " + Tys(c.R.Sum(x => x.Vhod + x.Vyhod)) + " токенов, " + c.R.Sum(x => x.Rub).ToString("0.00") + " ₽";
             int x0 = 14, w = TextRenderer.MeasureText(a, Font).Width; TextRenderer.DrawText(g, a, Font, new Point(x0, 4), Ser); int x1 = x0 + w + 4;
             using (var f = new SolidBrush(Color.FromArgb(230, 224, 240))) g.FillRectangle(f, x1, 9, 90, 7); using (var f = new SolidBrush(d > .8 ? Color.OrangeRed : Fiol)) g.FillRectangle(f, x1, 9, (float)Math.Max(zan > 0 ? 2 : 0, 90 * d), 7);
             TextRenderer.DrawText(g, t, Font, new Point(x1 + 96, 4), Ser);
@@ -259,15 +296,21 @@ namespace DevZapusk
         public static string Tys(int n) { return n < 1000 ? n.ToString() : (n / 1000.0).ToString(n < 10000 ? "0.0" : "0") + " тыс."; }
 
         // ---------- Google ----------
+        // Пустое поле и есть ответы - Google проверяет чат. Написан вопрос - уходит он вместе со всем чатом.
+        void KnGoogle() { bGoo.Text = vvod.Text.Trim() == "" && IiGoogle.Otvety(c).Count > 0 ? "Проверить чат в Google" : "Спросить в Google"; }
         void VGoogle()
         {
-            string v = vvod.Text.Trim(); bool prosh = v == ""; int i = gde.SelectedIndex;
-            if (!prosh && i != 0) { hod.Text = "Google не видит вашу базу и файлы. Выберите слева внизу «Общий вопрос по 1С»."; return; }
-            if (prosh) { var r = c.R.LastOrDefault(x => !x.Szhato && x.V != "" && x.Rezhim != "база"); if (r == null) { hod.Text = "Сначала напишите вопрос."; vvod.Focus(); return; } v = r.V; }
+            string v = vvod.Text.Trim(); var l = IiGoogle.Otvety(c);
+            if (v != "" && gde.SelectedIndex != 0) { hod.Text = "Google не видит вашу базу и файлы. Выберите слева внизу «Общий вопрос по 1С»."; return; }
+            if (v == "" && l.Count == 0) { hod.Text = "Сначала напишите вопрос."; vvod.Focus(); return; }
             if (!IiGoogle.Mozhno(this)) return;
-            string t = IiGoogle.Tekst(v), a = IiGoogle.Adres(t), h = "Вопрос открыт в браузере. ";
-            if (a == null) { try { Clipboard.SetText(t); } catch (ExternalException) { hod.Text = "Буфер обмена занят другой программой. Нажмите ещё раз."; return; } a = IiGoogle.Pusto; h = "Вопрос длинный, он в буфере: нажмите в браузере Ctrl+V. "; }
-            Ssylka.Otkryt(a); hod.Text = h + (!prosh && vl.Count > 0 ? "Картинки и файлы туда не ушли." : "Google тоже ошибается: ставки и сроки сверяйте.");
+            int n = l.Count(IiGoogle.Lichnoe); if (n > 0)
+            {
+                var o = MessageBox.Show(this, "Ответов по вашей базе или файлам в этом чате: " + n + ". В них могут быть фирмы, суммы и имена.\r\n\r\nДа - отправить в Google весь чат.\r\nНет - отправить без этих ответов.", Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (o == DialogResult.Cancel) return; if (o == DialogResult.No) l = l.Where(x => !IiGoogle.Lichnoe(x)).ToList(); if (v == "" && l.Count == 0) { hod.Text = "Без ответов по базе проверять нечего. В Google ничего не ушло."; return; }
+            }
+            string h; try { h = IiGoogle.Otkryt(l.Count == 0 ? IiGoogle.Tekst(v) : IiGoogle.Chat(l, v)); } catch (ExternalException) { hod.Text = "Буфер обмена занят другой программой. Нажмите ещё раз."; return; } catch (Exception ex) { hod.Text = "Не вышло: " + ex.Message; return; }
+            hod.Text = h != "" ? h : l.Count == 0 ? "Вопрос открыт в браузере. Google тоже ошибается: ставки и сроки сверяйте." : v == "" ? "Весь чат ушёл в Google на проверку, ответ в браузере." : "Вопрос ушёл в Google вместе с чатом, ответ в браузере.";
         }
 
         // ---------- список чатов ----------
@@ -492,7 +535,7 @@ namespace DevZapusk
             if (r.Kolonki.Count > 0) Tabl(new Tablica { Kolonki = r.Kolonki, Stroki = r.Stroki }); chat.Vniz();
         }
         public static string Podpis(Replika r) { return (r.Model == "" ? "" : r.Model + "  ·  ") + (r.Usilie == "" ? "" : "усилие: " + r.Usilie + "  ·  ") + r.Sek.ToString("0.#") + " с" + (r.Vhod + r.Vyhod > 0 ? "  ·  токенов " + Tys(r.Vhod + r.Vyhod) + "  ·  " + r.Rub.ToString("0.00") + " ₽" : "") + (r.Router == "" ? "" : "  ·  роутер " + r.Router) + (r.Ocenka == 0 ? "" : r.Ocenka > 0 ? "  ·  оценка: хорошо" : "  ·  оценка: плохо"); }
-        void Knopki() { var r = c.R.LastOrDefault(); bool e = r != null && r.O != "" && !r.Szhato; bKop.Visible = e; bDa.Visible = bNet.Visible = e && r.Ocenka == 0; bCsv.Visible = posl != null && posl.Kolonki.Count > 0; }
+        void Knopki() { KnGoogle(); var r = c.R.LastOrDefault(); bool e = r != null && r.O != "" && !r.Szhato; bKop.Visible = e; bDa.Visible = bNet.Visible = e && r.Ocenka == 0; bCsv.Visible = posl != null && posl.Kolonki.Count > 0; }
         void Ocenit(int n)
         {
             var r = c.R.LastOrDefault(); if (r == null || zanyat) return; string p = "";
@@ -553,6 +596,7 @@ namespace DevZapusk
             Text = "Кто внутри"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(620, 470); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None; int y = 14;
             Action<string, string, string> d = (z, t, u) => { Controls.Add(new Label { Left = 18, Top = y, Width = 584, Height = 20, Text = z, Font = new Font(Font, FontStyle.Bold) }); var l = new Label { Left = 18, Top = y + 20, Width = 584, AutoSize = true, MaximumSize = new Size(584, 0), Text = t }; Controls.Add(l); y += 22 + l.PreferredHeight; if (u != "") { var s = new LinkLabel { Left = 15, Top = y, AutoSize = true, Text = u }; s.LinkClicked += (a, b) => Ssylka.Otkryt(u); Controls.Add(s); y += 20; } y += 12; };
             d("Кто отвечает: " + string.Join(", ", modeli.Select(m => Js.Str(m, "vid"))), "Модели китайской компании DeepSeek. Мы обращаемся к ним по платному API, вы не платите.", "https://github.com/deepseek-ai");
+            d("Сила моделей", Katalog.SilaChto + " У нас: " + string.Join(", ", modeli.Select(m => Js.Str(m, "vid")).Where(x => Katalog.Sila(x) > 0).Select(x => x + " - " + Katalog.Sila(x))) + ".", "https://artificialanalysis.ai/");
             d("Роутер: наш, открытый код", "Это не OpenRouter. Свой роутер на " + Brend.Routery.Count + " серверах: " + string.Join(", ", Brend.Routery.Select(x => new Uri(x).Host)) + ". Он прячет телефоны и пароли, считает лимит, проводит мозговой штурм. Не ответил первый сервер, программа идёт ко второму.", Brend.Git == "" ? "" : Brend.Git + "/tree/main/router");
             d("Агент для всего компьютера: DeepSeek Harness", "Программа компании DeepSeek, лицензия MIT. Мы её не переделываем: вы качаете её у автора, мы подключаем к ней роутер и навыки.", "https://github.com/deepseek-ai/deepseek-harness");
             d("Навыки по 1С: наши", "Рецепты из работы с базами 1С. Роутер добавляет подходящие к вопросу.", Brend.Git == "" ? "" : Brend.Git + "/tree/navyki");

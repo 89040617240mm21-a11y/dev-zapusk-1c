@@ -32,18 +32,26 @@ namespace DevZapusk
         static string Fajl { get { return Path.Combine(Core.Home, "routery-moi.json"); } }
         static string Kesh { get { return Path.Combine(Core.Home, "katalog-routerov.json"); } }
         public static string Obnovleno = "";
+        // Сила модели: чужая независимая оценка, лежит в каталоге с датой и источником. Нет оценки - так и пишем, свою не придумываем.
+        static Dictionary<string, object> sila;
+        static Dictionary<string, object> SilaD() { if (sila == null) Vse(); return sila ?? new Dictionary<string, object>(); }
+        public static int Sila(string imya) { object o; int n; var d = SilaD(); return d.TryGetValue("modeli", out o) && o is Dictionary<string, object> && int.TryParse(Js.Str((Dictionary<string, object>)o, imya), out n) ? n : 0; }
+        static bool Okolo(string imya) { object o; return SilaD().TryGetValue("okolo", out o) && o is IEnumerable && ((IEnumerable)o).OfType<object>().Any(x => x.ToString() == imya); }
+        public static string SilaT(string imya) { int n = Sila(imya); return n == 0 ? "" : " · сила " + (Okolo(imya) ? "около " : "") + n; }
+        public static string SilaKorotko { get { var d = SilaD(); return "Сила: у лучшей модели мира " + Js.Str(d, "luchshaya") + ". Оценка " + Js.Str(d, "istochnik") + "."; } }
+        public static string SilaChto { get { var d = SilaD(); return "Сила - независимая оценка " + Js.Str(d, "istochnik") + " на " + Js.Str(d, "data") + ". Сильнейшая модель мира, " + Js.Str(d, "luchshaya_imya") + ", набрала " + Js.Str(d, "luchshaya") + "."; } }
         static List<Rou> Razobrat(string t)
         {
-            var d = Js.Iz(t.TrimStart('\uFEFF')); Obnovleno = Js.Str(d, "obnovleno");
+            var d = Js.Iz(t.TrimStart('\uFEFF')); Obnovleno = Js.Str(d, "obnovleno"); object si; if (d.TryGetValue("sila", out si) && si is Dictionary<string, object>) sila = (Dictionary<string, object>)si;
             // Файл приходит из интернета, а в адрес уйдёт ключ человека: пускаем только https и свой компьютер.
             return ((IEnumerable)d["routery"]).OfType<Dictionary<string, object>>().Select(x => new Rou(x)).Where(x => Regex.IsMatch(x.Id, "^[a-z0-9-]{2,40}$") && (x.Lokalnyj ? OpenAi.Svoj(x.Url) : x.Url.StartsWith("https://"))).ToList();
         }
         public static List<Rou> Vse()
         {
-            List<Rou> l; using (var s = typeof(Katalog).Assembly.GetManifestResourceStream("katalog.json")) using (var r = new StreamReader(s, Encoding.UTF8)) l = Razobrat(r.ReadToEnd()); string svoj = Obnovleno;
+            List<Rou> l; using (var s = typeof(Katalog).Assembly.GetManifestResourceStream("katalog.json")) using (var r = new StreamReader(s, Encoding.UTF8)) l = Razobrat(r.ReadToEnd()); string svoj = Obnovleno; var svojaSila = sila;
             // Скачанный список берём, только если он новее встроенного: после обновления программы старый файл не должен его перекрыть.
             try { if (File.Exists(Kesh)) { var k = Razobrat(File.ReadAllText(Kesh, Encoding.UTF8)); if (k.Count > 10 && Data(Obnovleno) > Data(svoj)) return k; } } catch (Exception) { }
-            Obnovleno = svoj; return l;
+            Obnovleno = svoj; sila = svojaSila; return l;
         }
         static DateTime Data(string s) { DateTime d; return DateTime.TryParseExact(s, "dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d) ? d : DateTime.MinValue;
         }

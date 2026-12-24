@@ -232,7 +232,7 @@ namespace DevZapusk
             var sb = new StringBuilder(Nach + ": бесплатный ИИ, добавлено программой\n- insert:\n"); int n = 0;
             foreach (var r in routery.Where(x => x.EndsWith("/ii")))
                 Provajder(sb, "ii-agent" + (++n), Brend.Imya + ": роутер " + n + ", " + new Uri(r).Host + (n > 1 ? " (запасной)" : ""), "II_AGENT_KEY", "openai-completions", r.Substring(0, r.Length - 3) + "/v1", "        compat:\n          maxTokensField: max_tokens\n          thinkingFormat: deepseek\n",
-                    new[] { new[] { "ii-agent", "DeepSeek V4.1 Flash через наш роутер", "text, image" }, new[] { "ii-agent-pro", "DeepSeek V4 Pro через наш роутер", "text" } }.Select(m => "          - id: " + m[0] + "\n            name: " + Q(m[1]) + "\n            contextWindow: 128000\n            maxTokens: 8000\n            input: [" + m[2] + "]\n            reasoningEfforts:\n              off:\n              low: low\n              high: high\n"));
+                    new[] { new[] { "ii-agent", "DeepSeek V4.1 Flash через наш роутер", "text, image" }, new[] { "ii-agent-pro", "DeepSeek V4 Pro через наш роутер", "text" } }.Select(m => "          - id: " + m[0] + "\n            name: " + Q(m[1] + Katalog.SilaT(m[1].Replace(" через наш роутер", ""))) + "\n            contextWindow: 128000\n            maxTokens: 8000\n            input: [" + m[2] + "]\n            reasoningEfforts:\n              off:\n              low: low\n              high: high\n"));
             // Роутеры человека. Без ключа Harness к ним не ходит, поэтому такие живут только в нашем окне.
             foreach (var p in moi.Where(x => x.Zakryto != "" && x.Modeli.Count > 0))
             {

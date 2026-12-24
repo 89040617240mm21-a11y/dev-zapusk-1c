@@ -81,6 +81,9 @@ def rf(i):
     if m["kod"] in (403, 451, 0): return "не открывается"
     if m["kod"] == 200 and p["modelej"] and not m["modelej"]: return "обрывается"
     return "открывается"
+# Сила модели: Artificial Analysis Intelligence Index, лучший уровень усилия, снято 24.12.2026. У Flash, Solar и Super VL - индекс 5.1 с их сайта;
+# V4 Pro, Qwen3.8 и Lightning они больше не меряют, это прошлый индекс 5.0 (копия на benchmarkalmanac.com), поэтому «около».
+SILA = {"istochnik": "Artificial Analysis", "data": "24.12.2026", "luchshaya": 65, "luchshaya_imya": "Claude Opus 5.6", "modeli": {"DeepSeek V4.1 Flash": 40, "DeepSeek V4 Pro": 23, "Upstage Solar Mini 4.5": 23, "Qwen3.8 27B": 20, "NVIDIA Nemotron 3.5 Super VL": 13, "NVIDIA Nemotron 3.5 Lightning": 6}, "okolo": ["DeepSeek V4 Pro", "Qwen3.8 27B", "NVIDIA Nemotron 3.5 Lightning"]}
 # Модели без ключа, которые программа показывает сразу. Каждой задали вопрос по 1С 24.12.2026.
 GOTOVYE = {'ovh': [{'id': 'Qwen3.8-27B', 'imya': 'Qwen3.8 27B', 'okno': 4000}], 'kilo': [{'id': 'kilo-auto/free', 'imya': 'Авто: сам выбирает свободную', 'okno': 256000}, {'id': 'upstage/solar-mini-4-5-free', 'imya': 'Upstage Solar Mini 4.5', 'okno': 524288}, {'id': 'nvidia/nemotron-3.5-super-vl:free', 'imya': 'NVIDIA Nemotron 3.5 Super VL', 'okno': 1000000, 'kartinki': True}, {'id': 'nvidia/nemotron-3.5-lightning:free', 'imya': 'NVIDIA Nemotron 3.5 Lightning', 'okno': 1000000}]}
 out = []
@@ -91,5 +94,5 @@ for i, im, g, kto, chto, b, git, s, k in R:
     out.append(d)
 for i, im, u, chto, git, s in LOK:
     out.append({"id": i, "imya": im, "gruppa": L, "kto": chto, "chto": "Адрес: " + u, "besplatno": "Бесплатно, работает на вашем железе." if i not in ("svoj", "omniroute", "9router", "litellm", "newapi", "oneapi", "bifrost") else "Программа бесплатна, модели - как у поставщика." if i != "svoj" else "", "git": git, "sajt": s, "klyuch": "", "url": u, "rf": "открывается", "bezklyucha": True, "lokalnyj": True})
-(H / "katalog.json").write_text(json.dumps({"obnovleno": datetime.date.today().strftime("%d.%m.%Y"), "routery": out}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+(H / "katalog.json").write_text(json.dumps({"obnovleno": datetime.date.today().strftime("%d.%m.%Y"), "sila": SILA, "routery": out}, ensure_ascii=False, indent=1) + "\n", "utf-8")
 print(len(out)); [print(x["imya"], "|", x["rf"]) for x in out if not x.get("lokalnyj")]
