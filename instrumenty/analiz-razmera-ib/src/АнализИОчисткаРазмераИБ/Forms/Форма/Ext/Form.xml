@@ -1,0 +1,961 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcssch="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+	<WindowOpeningMode>DontBlock</WindowOpeningMode>
+	<Group>Vertical</Group>
+	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
+		<Autofill>false</Autofill>
+	</AutoCommandBar>
+	<Events>
+		<Event name="OnCreateAtServer">ПриСозданииНаСервере</Event>
+	</Events>
+	<ChildItems>
+		<InputField name="ИнфоОБазе" id="1">
+			<DataPath>ИнфоОБазе</DataPath>
+			<ReadOnly>true</ReadOnly>
+			<TitleLocation>None</TitleLocation>
+			<AutoMaxWidth>false</AutoMaxWidth>
+			<MultiLine>true</MultiLine>
+			<Height>3</Height>
+			<ContextMenu name="ИнфоОБазеКонтекстноеМеню" id="2"/>
+			<ExtendedTooltip name="ИнфоОБазеРасширеннаяПодсказка" id="3"/>
+		</InputField>
+		<Pages name="Страницы" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Страницы</v8:content>
+				</v8:item>
+			</Title>
+			<PagesRepresentation>TabsOnTop</PagesRepresentation>
+			<ExtendedTooltip name="СтраницыРасширеннаяПодсказка" id="5"/>
+			<ChildItems>
+				<Page name="СтраницаАнализ" id="6">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>1. Анализ таблиц (где объём)</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаАнализРасширеннаяПодсказка" id="7"/>
+					<ChildItems>
+						<UsualGroup name="ГруппаФлагиАнализа" id="8">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаФлагиАнализаРасширеннаяПодсказка" id="9"/>
+							<ChildItems>
+								<CheckBoxField name="ПроверятьРегистрыСведений" id="10">
+									<DataPath>ПроверятьРегистрыСведений</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ПроверятьРегистрыСведенийКонтекстноеМеню" id="11"/>
+									<ExtendedTooltip name="ПроверятьРегистрыСведенийРасширеннаяПодсказка" id="12"/>
+								</CheckBoxField>
+								<CheckBoxField name="ПроверятьСправочники" id="13">
+									<DataPath>ПроверятьСправочники</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ПроверятьСправочникиКонтекстноеМеню" id="14"/>
+									<ExtendedTooltip name="ПроверятьСправочникиРасширеннаяПодсказка" id="15"/>
+								</CheckBoxField>
+								<CheckBoxField name="ПроверятьДокументы" id="16">
+									<DataPath>ПроверятьДокументы</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ПроверятьДокументыКонтекстноеМеню" id="17"/>
+									<ExtendedTooltip name="ПроверятьДокументыРасширеннаяПодсказка" id="18"/>
+								</CheckBoxField>
+								<CheckBoxField name="ПроверятьРегистрыНакопления" id="19">
+									<DataPath>ПроверятьРегистрыНакопления</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ПроверятьРегистрыНакопленияКонтекстноеМеню" id="20"/>
+									<ExtendedTooltip name="ПроверятьРегистрыНакопленияРасширеннаяПодсказка" id="21"/>
+								</CheckBoxField>
+								<CheckBoxField name="ТолькоНепустые" id="22">
+									<DataPath>ТолькоНепустые</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ТолькоНепустыеКонтекстноеМеню" id="23"/>
+									<ExtendedTooltip name="ТолькоНепустыеРасширеннаяПодсказка" id="24"/>
+								</CheckBoxField>
+								<CheckBoxField name="ТолькоКандидатыНаОчистку" id="25">
+									<DataPath>ТолькоКандидатыНаОчистку</DataPath>
+									<CheckBoxType>Auto</CheckBoxType>
+									<ContextMenu name="ТолькоКандидатыНаОчисткуКонтекстноеМеню" id="26"/>
+									<ExtendedTooltip name="ТолькоКандидатыНаОчисткуРасширеннаяПодсказка" id="27"/>
+								</CheckBoxField>
+							</ChildItems>
+						</UsualGroup>
+						<UsualGroup name="ГруппаКнопкиАнализа" id="28">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаКнопкиАнализаРасширеннаяПодсказка" id="29"/>
+							<ChildItems>
+								<Button name="КнопкаАнализировать" id="30">
+									<Type>UsualButton</Type>
+									<DefaultButton>true</DefaultButton>
+									<CommandName>Form.Command.АнализироватьБазу</CommandName>
+									<ExtendedTooltip name="КнопкаАнализироватьРасширеннаяПодсказка" id="31"/>
+								</Button>
+								<Button name="КнопкаОценитьМБ" id="32">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ОценитьМБВыбранной</CommandName>
+									<ExtendedTooltip name="КнопкаОценитьМБРасширеннаяПодсказка" id="33"/>
+								</Button>
+								<Button name="КнопкаПосмотретьЗаписи" id="34">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ПосмотретьЗаписи</CommandName>
+									<ExtendedTooltip name="КнопкаПосмотретьЗаписиРасширеннаяПодсказка" id="35"/>
+								</Button>
+								<Button name="КнопкаПерейтиКОчистке" id="36">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ПерейтиКОчистке</CommandName>
+									<ExtendedTooltip name="КнопкаПерейтиКОчисткеРасширеннаяПодсказка" id="37"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+						<Table name="ТаблицаАнализа" id="38">
+							<Representation>List</Representation>
+							<ReadOnly>true</ReadOnly>
+							<AutoInsertNewRow>false</AutoInsertNewRow>
+							<EnableStartDrag>false</EnableStartDrag>
+							<EnableDrag>false</EnableDrag>
+							<DataPath>ТаблицаАнализа</DataPath>
+							<RowFilter xsi:nil="true"/>
+							<ContextMenu name="ТаблицаАнализаКонтекстноеМеню" id="39"/>
+							<AutoCommandBar name="ТаблицаАнализаКоманднаяПанель" id="40">
+								<Autofill>false</Autofill>
+							</AutoCommandBar>
+							<ExtendedTooltip name="ТаблицаАнализаРасширеннаяПодсказка" id="41"/>
+							<SearchStringAddition name="ТаблицаАнализаСтрокаПоиска" id="42">
+								<AdditionSource>
+									<Item>ТаблицаАнализа</Item>
+									<Type>SearchStringRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаАнализаСтрокаПоискаКонтекстноеМеню" id="43"/>
+								<ExtendedTooltip name="ТаблицаАнализаСтрокаПоискаРасширеннаяПодсказка" id="44"/>
+							</SearchStringAddition>
+							<ViewStatusAddition name="ТаблицаАнализаСостояниеПросмотра" id="45">
+								<AdditionSource>
+									<Item>ТаблицаАнализа</Item>
+									<Type>ViewStatusRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаАнализаСостояниеПросмотраКонтекстноеМеню" id="46"/>
+								<ExtendedTooltip name="ТаблицаАнализаСостояниеПросмотраРасширеннаяПодсказка" id="47"/>
+							</ViewStatusAddition>
+							<SearchControlAddition name="ТаблицаАнализаУправлениеПоиском" id="48">
+								<AdditionSource>
+									<Item>ТаблицаАнализа</Item>
+									<Type>SearchControl</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаАнализаУправлениеПоискомКонтекстноеМеню" id="49"/>
+								<ExtendedTooltip name="ТаблицаАнализаУправлениеПоискомРасширеннаяПодсказка" id="50"/>
+							</SearchControlAddition>
+							<Events>
+								<Event name="Selection">ТаблицаАнализаВыбор</Event>
+							</Events>
+							<ChildItems>
+								<InputField name="ТаблицаАнализаКатегория" id="51">
+									<DataPath>ТаблицаАнализа.Категория</DataPath>
+									<Width>20</Width>
+									<ContextMenu name="ТаблицаАнализаКатегорияКонтекстноеМеню" id="52"/>
+									<ExtendedTooltip name="ТаблицаАнализаКатегорияРасширеннаяПодсказка" id="53"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаЗаписей" id="54">
+									<DataPath>ТаблицаАнализа.Записей</DataPath>
+									<Width>12</Width>
+									<ContextMenu name="ТаблицаАнализаЗаписейКонтекстноеМеню" id="55"/>
+									<ExtendedTooltip name="ТаблицаАнализаЗаписейРасширеннаяПодсказка" id="56"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаОценкаМБ" id="57">
+									<DataPath>ТаблицаАнализа.ОценкаМБ</DataPath>
+									<Width>12</Width>
+									<ContextMenu name="ТаблицаАнализаОценкаМБКонтекстноеМеню" id="58"/>
+									<ExtendedTooltip name="ТаблицаАнализаОценкаМБРасширеннаяПодсказка" id="59"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаВид" id="60">
+									<DataPath>ТаблицаАнализа.Вид</DataPath>
+									<Width>18</Width>
+									<ContextMenu name="ТаблицаАнализаВидКонтекстноеМеню" id="61"/>
+									<ExtendedTooltip name="ТаблицаАнализаВидРасширеннаяПодсказка" id="62"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаИмя" id="63">
+									<DataPath>ТаблицаАнализа.Имя</DataPath>
+									<Width>26</Width>
+									<ContextMenu name="ТаблицаАнализаИмяКонтекстноеМеню" id="64"/>
+									<ExtendedTooltip name="ТаблицаАнализаИмяРасширеннаяПодсказка" id="65"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаТаблицаБД" id="139">
+									<DataPath>ТаблицаАнализа.ТаблицаБД</DataPath>
+									<Width>18</Width>
+									<ContextMenu name="ТаблицаАнализаТаблицаБДКонтекстноеМеню" id="140"/>
+									<ExtendedTooltip name="ТаблицаАнализаТаблицаБДРасширеннаяПодсказка" id="141"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаПредставление" id="66">
+									<DataPath>ТаблицаАнализа.Представление</DataPath>
+									<Width>26</Width>
+									<ContextMenu name="ТаблицаАнализаПредставлениеКонтекстноеМеню" id="67"/>
+									<ExtendedTooltip name="ТаблицаАнализаПредставлениеРасширеннаяПодсказка" id="68"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаХранилище" id="69">
+									<DataPath>ТаблицаАнализа.Хранилище</DataPath>
+									<Width>10</Width>
+									<ContextMenu name="ТаблицаАнализаХранилищеКонтекстноеМеню" id="70"/>
+									<ExtendedTooltip name="ТаблицаАнализаХранилищеРасширеннаяПодсказка" id="71"/>
+								</InputField>
+								<InputField name="ТаблицаАнализаКомментарий" id="72">
+									<DataPath>ТаблицаАнализа.Комментарий</DataPath>
+									<Width>28</Width>
+									<ContextMenu name="ТаблицаАнализаКомментарийКонтекстноеМеню" id="73"/>
+									<ExtendedTooltip name="ТаблицаАнализаКомментарийРасширеннаяПодсказка" id="74"/>
+								</InputField>
+							</ChildItems>
+						</Table>
+						<InputField name="Предпросмотр" id="75">
+							<DataPath>Предпросмотр</DataPath>
+							<ReadOnly>true</ReadOnly>
+							<TitleLocation>Top</TitleLocation>
+							<AutoMaxWidth>false</AutoMaxWidth>
+							<MultiLine>true</MultiLine>
+							<Height>6</Height>
+							<ContextMenu name="ПредпросмотрКонтекстноеМеню" id="76"/>
+							<ExtendedTooltip name="ПредпросмотрРасширеннаяПодсказка" id="77"/>
+						</InputField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаОчистка" id="78">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>2. Очистка и сжатие</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаОчисткаРасширеннаяПодсказка" id="79"/>
+					<ChildItems>
+						<InputField name="ЦельОписание" id="80">
+							<DataPath>ЦельОписание</DataPath>
+							<ReadOnly>true</ReadOnly>
+							<TitleLocation>Top</TitleLocation>
+							<AutoMaxWidth>false</AutoMaxWidth>
+							<MultiLine>true</MultiLine>
+							<Height>3</Height>
+							<ContextMenu name="ЦельОписаниеКонтекстноеМеню" id="81"/>
+							<ExtendedTooltip name="ЦельОписаниеРасширеннаяПодсказка" id="82"/>
+						</InputField>
+						<UsualGroup name="ГруппаПараметрыОчистки" id="83">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаПараметрыОчисткиРасширеннаяПодсказка" id="84"/>
+							<ChildItems>
+								<InputField name="РежимОчистки" id="85">
+									<DataPath>РежимОчистки</DataPath>
+									<ListChoiceMode>true</ListChoiceMode>
+									<Width>44</Width>
+									<ChoiceList>
+										<xr:Item>
+											<xr:Presentation/>
+											<xr:CheckState>0</xr:CheckState>
+											<xr:Value xsi:type="FormChoiceListDesTimeValue">
+												<Presentation>
+													<v8:item>
+														<v8:lang>ru</v8:lang>
+														<v8:content>Очистить регистр сведений ПОЛНОСТЬЮ (мгновенно)</v8:content>
+													</v8:item>
+												</Presentation>
+												<Value xsi:type="xs:string">ОчиститьРегистрПолностью</Value>
+											</xr:Value>
+										</xr:Item>
+										<xr:Item>
+											<xr:Presentation/>
+											<xr:CheckState>0</xr:CheckState>
+											<xr:Value xsi:type="FormChoiceListDesTimeValue">
+												<Presentation>
+													<v8:item>
+														<v8:lang>ru</v8:lang>
+														<v8:content>Удалить записи СТАРШЕ даты (периодический регистр)</v8:content>
+													</v8:item>
+												</Presentation>
+												<Value xsi:type="xs:string">УдалитьЗаписиСтаршеДаты</Value>
+											</xr:Value>
+										</xr:Item>
+										<xr:Item>
+											<xr:Presentation/>
+											<xr:CheckState>0</xr:CheckState>
+											<xr:Value xsi:type="FormChoiceListDesTimeValue">
+												<Presentation>
+													<v8:item>
+														<v8:lang>ru</v8:lang>
+														<v8:content>Очистить только файлы (ХранилищеЗначения) в справочнике</v8:content>
+													</v8:item>
+												</Presentation>
+												<Value xsi:type="xs:string">ОчиститьТолькоФайлы</Value>
+											</xr:Value>
+										</xr:Item>
+										<xr:Item>
+											<xr:Presentation/>
+											<xr:CheckState>0</xr:CheckState>
+											<xr:Value xsi:type="FormChoiceListDesTimeValue">
+												<Presentation>
+													<v8:item>
+														<v8:lang>ru</v8:lang>
+														<v8:content>Пометить элементы справочника на удаление</v8:content>
+													</v8:item>
+												</Presentation>
+												<Value xsi:type="xs:string">ПометитьНаУдаление</Value>
+											</xr:Value>
+										</xr:Item>
+									</ChoiceList>
+									<ContextMenu name="РежимОчисткиКонтекстноеМеню" id="86"/>
+									<ExtendedTooltip name="РежимОчисткиРасширеннаяПодсказка" id="87"/>
+								</InputField>
+								<InputField name="ДатаОчисткиДо" id="88">
+									<DataPath>ДатаОчисткиДо</DataPath>
+									<Width>12</Width>
+									<ContextMenu name="ДатаОчисткиДоКонтекстноеМеню" id="89"/>
+									<ExtendedTooltip name="ДатаОчисткиДоРасширеннаяПодсказка" id="90"/>
+								</InputField>
+							</ChildItems>
+						</UsualGroup>
+						<CheckBoxField name="КопияСделана" id="91">
+							<DataPath>КопияСделана</DataPath>
+							<TitleLocation>Right</TitleLocation>
+							<CheckBoxType>Auto</CheckBoxType>
+							<ContextMenu name="КопияСделанаКонтекстноеМеню" id="92"/>
+							<ExtendedTooltip name="КопияСделанаРасширеннаяПодсказка" id="93"/>
+						</CheckBoxField>
+						<UsualGroup name="ГруппаКнопкиОчистки" id="94">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаКнопкиОчисткиРасширеннаяПодсказка" id="95"/>
+							<ChildItems>
+								<Button name="КнопкаВыполнитьОчистку" id="96">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ВыполнитьОчистку</CommandName>
+									<ExtendedTooltip name="КнопкаВыполнитьОчисткуРасширеннаяПодсказка" id="97"/>
+								</Button>
+								<Button name="КнопкаОчиститьППИ" id="98">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ОчиститьППИ</CommandName>
+									<ExtendedTooltip name="КнопкаОчиститьППИРасширеннаяПодсказка" id="99"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+						<InputField name="ЛогОчистки" id="100">
+							<DataPath>ЛогОчистки</DataPath>
+							<ReadOnly>true</ReadOnly>
+							<TitleLocation>Top</TitleLocation>
+							<AutoMaxWidth>false</AutoMaxWidth>
+							<MultiLine>true</MultiLine>
+							<Height>12</Height>
+							<ContextMenu name="ЛогОчисткиКонтекстноеМеню" id="101"/>
+							<ExtendedTooltip name="ЛогОчисткиРасширеннаяПодсказка" id="102"/>
+						</InputField>
+					</ChildItems>
+				</Page>
+				<Page name="СтраницаПланыОбмена" id="103">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>3. Планы обмена (очереди)</v8:content>
+						</v8:item>
+					</Title>
+					<ExtendedTooltip name="СтраницаПланыОбменаРасширеннаяПодсказка" id="104"/>
+					<ChildItems>
+						<UsualGroup name="ГруппаКнопкиОбмена" id="105">
+							<Group>AlwaysHorizontal</Group>
+							<Representation>None</Representation>
+							<ShowTitle>false</ShowTitle>
+							<ExtendedTooltip name="ГруппаКнопкиОбменаРасширеннаяПодсказка" id="106"/>
+							<ChildItems>
+								<Button name="КнопкаПроверитьПланыОбмена" id="107">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ПроверитьПланыОбмена</CommandName>
+									<ExtendedTooltip name="КнопкаПроверитьПланыОбменаРасширеннаяПодсказка" id="108"/>
+								</Button>
+								<Button name="КнопкаОчиститьРегистрациюУзла" id="109">
+									<Type>UsualButton</Type>
+									<CommandName>Form.Command.ОчиститьРегистрациюУзла</CommandName>
+									<ExtendedTooltip name="КнопкаОчиститьРегистрациюУзлаРасширеннаяПодсказка" id="110"/>
+								</Button>
+							</ChildItems>
+						</UsualGroup>
+						<Table name="ТаблицаПлановОбмена" id="111">
+							<Representation>List</Representation>
+							<ReadOnly>true</ReadOnly>
+							<AutoInsertNewRow>false</AutoInsertNewRow>
+							<EnableStartDrag>false</EnableStartDrag>
+							<EnableDrag>false</EnableDrag>
+							<DataPath>ТаблицаПлановОбмена</DataPath>
+							<RowFilter xsi:nil="true"/>
+							<ContextMenu name="ТаблицаПлановОбменаКонтекстноеМеню" id="112"/>
+							<AutoCommandBar name="ТаблицаПлановОбменаКоманднаяПанель" id="113">
+								<Autofill>false</Autofill>
+							</AutoCommandBar>
+							<ExtendedTooltip name="ТаблицаПлановОбменаРасширеннаяПодсказка" id="114"/>
+							<SearchStringAddition name="ТаблицаПлановОбменаСтрокаПоиска" id="115">
+								<AdditionSource>
+									<Item>ТаблицаПлановОбмена</Item>
+									<Type>SearchStringRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаПлановОбменаСтрокаПоискаКонтекстноеМеню" id="116"/>
+								<ExtendedTooltip name="ТаблицаПлановОбменаСтрокаПоискаРасширеннаяПодсказка" id="117"/>
+							</SearchStringAddition>
+							<ViewStatusAddition name="ТаблицаПлановОбменаСостояниеПросмотра" id="118">
+								<AdditionSource>
+									<Item>ТаблицаПлановОбмена</Item>
+									<Type>ViewStatusRepresentation</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаПлановОбменаСостояниеПросмотраКонтекстноеМеню" id="119"/>
+								<ExtendedTooltip name="ТаблицаПлановОбменаСостояниеПросмотраРасширеннаяПодсказка" id="120"/>
+							</ViewStatusAddition>
+							<SearchControlAddition name="ТаблицаПлановОбменаУправлениеПоиском" id="121">
+								<AdditionSource>
+									<Item>ТаблицаПлановОбмена</Item>
+									<Type>SearchControl</Type>
+								</AdditionSource>
+								<ContextMenu name="ТаблицаПлановОбменаУправлениеПоискомКонтекстноеМеню" id="122"/>
+								<ExtendedTooltip name="ТаблицаПлановОбменаУправлениеПоискомРасширеннаяПодсказка" id="123"/>
+							</SearchControlAddition>
+							<ChildItems>
+								<InputField name="ТаблицаПлановОбменаПланОбмена" id="124">
+									<DataPath>ТаблицаПлановОбмена.ПланОбмена</DataPath>
+									<Width>28</Width>
+									<ContextMenu name="ТаблицаПлановОбменаПланОбменаКонтекстноеМеню" id="125"/>
+									<ExtendedTooltip name="ТаблицаПлановОбменаПланОбменаРасширеннаяПодсказка" id="126"/>
+								</InputField>
+								<InputField name="ТаблицаПлановОбменаКодУзла" id="127">
+									<DataPath>ТаблицаПлановОбмена.КодУзла</DataPath>
+									<Width>14</Width>
+									<ContextMenu name="ТаблицаПлановОбменаКодУзлаКонтекстноеМеню" id="128"/>
+									<ExtendedTooltip name="ТаблицаПлановОбменаКодУзлаРасширеннаяПодсказка" id="129"/>
+								</InputField>
+								<InputField name="ТаблицаПлановОбменаНаименованиеУзла" id="130">
+									<DataPath>ТаблицаПлановОбмена.НаименованиеУзла</DataPath>
+									<Width>28</Width>
+									<ContextMenu name="ТаблицаПлановОбменаНаименованиеУзлаКонтекстноеМеню" id="131"/>
+									<ExtendedTooltip name="ТаблицаПлановОбменаНаименованиеУзлаРасширеннаяПодсказка" id="132"/>
+								</InputField>
+								<InputField name="ТаблицаПлановОбменаИзменений" id="133">
+									<DataPath>ТаблицаПлановОбмена.Изменений</DataPath>
+									<Width>16</Width>
+									<ContextMenu name="ТаблицаПлановОбменаИзмененийКонтекстноеМеню" id="134"/>
+									<ExtendedTooltip name="ТаблицаПлановОбменаИзмененийРасширеннаяПодсказка" id="135"/>
+								</InputField>
+								<InputField name="ТаблицаПлановОбменаКомментарий" id="136">
+									<DataPath>ТаблицаПлановОбмена.Комментарий</DataPath>
+									<Width>30</Width>
+									<ContextMenu name="ТаблицаПлановОбменаКомментарийКонтекстноеМеню" id="137"/>
+									<ExtendedTooltip name="ТаблицаПлановОбменаКомментарийРасширеннаяПодсказка" id="138"/>
+								</InputField>
+							</ChildItems>
+						</Table>
+					</ChildItems>
+				</Page>
+			</ChildItems>
+		</Pages>
+	</ChildItems>
+	<Attributes>
+		<Attribute name="Объект" id="1">
+			<Type>
+				<v8:Type>cfg:ExternalDataProcessorObject.АнализИОчисткаРазмераИБ</v8:Type>
+			</Type>
+			<MainAttribute>true</MainAttribute>
+		</Attribute>
+		<Attribute name="ИнфоОБазе" id="2">
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ПроверятьРегистрыСведений" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Регистры сведений</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ПроверятьСправочники" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Справочники</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ПроверятьДокументы" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Документы</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ПроверятьРегистрыНакопления" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Регистры накопления</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТолькоНепустые" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Только непустые</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТолькоКандидатыНаОчистку" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Только мусор и файлы</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаАнализа" id="9">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Таблица анализа</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="Вид" id="1">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Вид</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>40</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Имя" id="2">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Имя объекта</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>150</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Представление" id="3">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Представление</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>200</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Записей" id="4">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Записей</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:decimal</v8:Type>
+						<v8:NumberQualifiers>
+							<v8:Digits>15</v8:Digits>
+							<v8:FractionDigits>0</v8:FractionDigits>
+							<v8:AllowedSign>Any</v8:AllowedSign>
+						</v8:NumberQualifiers>
+					</Type>
+				</Column>
+				<Column name="Хранилище" id="5">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Хранилище</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>20</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="ОценкаМБ" id="6">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Файлы (МБ)</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>25</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Категория" id="7">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Категория</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>40</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Комментарий" id="8">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Комментарий</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>250</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="ТаблицаБД" id="9">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Таблица БД (1CD/PG)</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>60</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+		<Attribute name="Предпросмотр" id="10">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Предпросмотр записей выбранной таблицы</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ЦельВид" id="11">
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>50</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ЦельИмя" id="12">
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>150</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ЦельОписание" id="13">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выбранная таблица для очистки</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="РежимОчистки" id="14">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Действие</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>60</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ДатаОчисткиДо" id="15">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Старше даты</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:dateTime</v8:Type>
+				<v8:DateQualifiers>
+					<v8:DateFractions>Date</v8:DateFractions>
+				</v8:DateQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="КопияСделана" id="16">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Подтверждаю: резервная копия 1Cv8.1CD сделана перед очисткой</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:boolean</v8:Type>
+			</Type>
+		</Attribute>
+		<Attribute name="ЛогОчистки" id="17">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Журнал выполнения</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>xs:string</v8:Type>
+				<v8:StringQualifiers>
+					<v8:Length>0</v8:Length>
+					<v8:AllowedLength>Variable</v8:AllowedLength>
+				</v8:StringQualifiers>
+			</Type>
+		</Attribute>
+		<Attribute name="ТаблицаПлановОбмена" id="18">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Узлы планов обмена</v8:content>
+				</v8:item>
+			</Title>
+			<Type>
+				<v8:Type>v8:ValueTable</v8:Type>
+			</Type>
+			<Columns>
+				<Column name="ПланОбмена" id="1">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>План обмена</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>150</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="КодУзла" id="2">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Код узла</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>50</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="НаименованиеУзла" id="3">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Наименование узла</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>150</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Изменений" id="4">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Зарег. изменений</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>30</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+				<Column name="Комментарий" id="5">
+					<Title>
+						<v8:item>
+							<v8:lang>ru</v8:lang>
+							<v8:content>Комментарий</v8:content>
+						</v8:item>
+					</Title>
+					<Type>
+						<v8:Type>xs:string</v8:Type>
+						<v8:StringQualifiers>
+							<v8:Length>200</v8:Length>
+							<v8:AllowedLength>Variable</v8:AllowedLength>
+						</v8:StringQualifiers>
+					</Type>
+				</Column>
+			</Columns>
+		</Attribute>
+	</Attributes>
+	<Commands>
+		<Command name="АнализироватьБазу" id="1">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Анализировать базу</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаАнализироватьБазу</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ОценитьМБВыбранной" id="2">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Оценить МБ хранилищ (выбранная)</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаОценитьМБВыбранной</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ПосмотретьЗаписи" id="3">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Посмотреть 10 записей</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаПосмотретьЗаписи</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ПерейтиКОчистке" id="4">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Перейти к очистке →</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаПерейтиКОчистке</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ВыполнитьОчистку" id="5">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Выполнить очистку выбранной таблицы</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаВыполнитьОчистку</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ОчиститьППИ" id="6">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Очистить индекс полнотекстового поиска</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаОчиститьППИ</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ПроверитьПланыОбмена" id="7">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Проверить планы обмена</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаПроверитьПланыОбмена</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+		<Command name="ОчиститьРегистрациюУзла" id="8">
+			<Title>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Очистить регистрацию изменений узла</v8:content>
+				</v8:item>
+			</Title>
+			<Action>КомандаОчиститьРегистрациюУзла</Action>
+			<CurrentRowUse>DontUse</CurrentRowUse>
+		</Command>
+	</Commands>
+</Form>
