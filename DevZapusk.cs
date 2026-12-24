@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.2.4"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.3.0"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -1593,9 +1593,9 @@ namespace DevZapusk
             tip.SetToolTip(bKop, "Копия файловой базы в zip, с проверкой. Хранятся " + Kopiya.Hranit + " последних.\r\nПока идёт копия, в базе работать нельзя.");
             var bHar = Btn("Агент для компьютера", "robot", x2, 345, w, (s, e) => { using (var f = new HarnessOkno()) f.ShowDialog(this); });
             tip.SetToolTip(bHar, "DeepSeek Harness с бесплатным ИИ и навыками 1С:\r\nсам читает и пишет файлы, запускает команды.");
-            var bConv = Btn("Размер и конвертация базы", "disk", x, 374, w, (s, e) => Instrument("1CD-Converter.exe"));
+            var bConv = Btn("Размер и конвертация базы", "disk", x, 374, w, (s, e) => Instrument("konverter.zip", "1CD-Converter.exe"));
             tip.SetToolTip(bConv, "1С Мастер БД: размер таблиц базы, конвертация формата 8.2↔8.3,\r\nобслуживание PostgreSQL/MS SQL, очистка размера базы.");
-            var bPwd = Btn("Сменить пароль 1С", "kod", x2, 374, w, (s, e) => Instrument("smena-parolya-1c.exe"));
+            var bPwd = Btn("Сменить пароль 1С", "kod", x2, 374, w, (s, e) => Instrument("parol.zip", "smena-parolya-1c.exe"));
             tip.SetToolTip(bPwd, "Задать новый пароль пользователю 1С, если прежний забыт.\r\nТолько на копии базы. Подбор чужих паролей не делается.");
             NadpisiRezhima();
             var bx = Btn("Выход", "dver", x + 440 - 92, 488, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
@@ -1657,19 +1657,32 @@ namespace DevZapusk
         }
 
         Baza Sel() { return list.SelectedIndices.Count > 0 && list.SelectedIndices[0] < bases.Count ? bases[list.SelectedIndices[0]] : null; }
-        // Запуск инструмента обслуживания базы - отдельным exe рядом с программой (не внутри неё).
-        void Instrument(string exe)
+        // Запуск инструмента обслуживания базы. Инструмент лежит в программе zip-ресурсом,
+        // при первом запуске распаковывается в %LOCALAPPDATA%\DevZapusk1C\instrumenty\ и работает отдельным процессом
+        // (GPL-утилита смены пароля не линкуется в ядро программы, а запускается как самостоятельный exe).
+        void Instrument(string resZip, string mainExe)
         {
             try
             {
-                string dir = Path.GetDirectoryName(Application.ExecutablePath);
-                string path = Path.Combine(dir, exe);
-                if (!File.Exists(path))
+                string baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevZapusk1C", "instrumenty", resZip);
+                string exe = Path.Combine(baseDir, mainExe);
+                string vf = Path.Combine(baseDir, "_v.txt");
+                bool ok = File.Exists(exe) && File.Exists(vf) && File.ReadAllText(vf) == Versiya.Nomer;
+                if (!ok)
                 {
-                    MessageBox.Show(this, "Инструмент «" + exe + "» не найден рядом с программой.\r\n\r\nСкачайте полный релиз с сайтом инструментов или положите " + exe + " в папку программы.", "Нет инструмента", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    if (Directory.Exists(baseDir)) try { Directory.Delete(baseDir, true); } catch { }
+                    Directory.CreateDirectory(baseDir);
+                    string tmpZip = Path.Combine(Path.GetTempPath(), resZip + "." + Guid.NewGuid().ToString("N") + ".tmp");
+                    using (var st = typeof(Glavnoe).Assembly.GetManifestResourceStream(resZip))
+                    {
+                        if (st == null) { MessageBox.Show(this, "Инструмент не встроен в эту сборку.", "Нет инструмента", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                        using (var fs = File.Create(tmpZip)) st.CopyTo(fs);
+                    }
+                    try { System.IO.Compression.ZipFile.ExtractToDirectory(tmpZip, baseDir); }
+                    finally { try { File.Delete(tmpZip); } catch { } }
+                    File.WriteAllText(vf, Versiya.Nomer);
                 }
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = dir });
+                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = baseDir });
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
