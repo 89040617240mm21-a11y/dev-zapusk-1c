@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.2.2"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.2.3"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {

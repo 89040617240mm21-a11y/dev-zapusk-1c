@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -276,29 +277,63 @@ namespace DevZapusk
             Zapisat(f, t + (t == "" || t.EndsWith("\n") ? "" : "\n") + "- id: subagent-model-selection-settings\n  name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings'\n  config:\n    enabled: true\n    allowedModels:\n" + string.Concat(Brend.Routery.Where(x => x.EndsWith("/ii")).Take(1).SelectMany(x => { n++; return new[] { "ii-agent", "ii-agent-pro" }.Select(m => "      - provider: ii-agent" + n + "\n        model: " + m + "\n"); })));
         }
         public static void Otklyuchit() { string f = Path.Combine(Dom, "cordis.patch.yml"); if (File.Exists(f)) { string t = Ubrat(File.ReadAllText(f, Encoding.UTF8)); Zapisat(f, t.Trim() == "" ? "[]\n" : t); } if (File.Exists(Path.Combine(Dom, ".env"))) Klyuchi(new string[0]); Pravila(false); }
+        // Крестик у Harness прячет его к часам, и новые настройки он не читает. Поэтому закрываем как Windows при выключении компьютера: он сам сохраняет чаты и выходит.
+        delegate bool PEnum(IntPtr h, IntPtr p); [DllImport("user32")] static extern bool EnumWindows(PEnum f, IntPtr p); [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid); [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32", SetLastError = true)] static extern IntPtr SendMessageTimeout(IntPtr h, int m, IntPtr w, IntPtr l, int flagi, int ms, out IntPtr itog); [DllImport("user32", SetLastError = true)] static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+        public static Dictionary<int, List<IntPtr>> Okna()
+        {
+            var ps = Process.GetProcessesByName("DeepSeek Harness"); var id = new HashSet<int>(ps.Select(p => p.Id)); foreach (var p in ps) p.Dispose(); var o = new Dictionary<int, List<IntPtr>>(); if (id.Count == 0) return o;
+            EnumWindows((h, x) => { int pid; GetWindowThreadProcessId(h, out pid); if (!id.Contains(pid)) return true; var s = new StringBuilder(64); GetClassName(h, s, 64); if (s.ToString() == "Chrome_WidgetWin_1") { if (!o.ContainsKey(pid)) o[pid] = new List<IntPtr>(); o[pid].Add(h); } return true; }, IntPtr.Zero); return o;
+        }
+        public static bool Otkryt { get { return Okna().Count > 0; } }
+        // null - закрыт, иначе причина.
+        public static string Zakryt(Dictionary<int, List<IntPtr>> okna)
+        {
+            foreach (var p in okna)
+            {
+                Process pr; try { pr = Process.GetProcessById(p.Key); } catch (ArgumentException) { continue; }
+                using (pr)
+                {
+                    IntPtr it; foreach (var h in p.Value) SendMessageTimeout(h, 0x16, (IntPtr)1, IntPtr.Zero, 2, 3000, out it); // WM_ENDSESSION
+                    foreach (var h in p.Value) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+                    if (pr.WaitForExit(15000)) continue;
+                    using (var t = Process.Start(new ProcessStartInfo("taskkill", "/PID " + p.Key + " /T /F") { UseShellExecute = false, CreateNoWindow = true })) t.WaitForExit(10000);
+                    if (!pr.WaitForExit(5000)) return "Harness не закрылся. Щёлкните его значок у часов правой кнопкой и выберите выход.";
+                }
+            }
+            return null;
+        }
         public static bool Podklyuchen { get { try { return File.ReadAllText(Path.Combine(Dom, "cordis.patch.yml")).Contains(Nach); } catch { return false; } } }
     }
 
     class HarnessOkno : Form
     {
-        readonly Label st = new Label { Left = 16, Top = 272, Width = 528, Height = 40, ForeColor = Color.FromArgb(110, 60, 170) }; readonly Button b1, b2, b3;
+        readonly Label st = new Label { Left = 16, Top = 272, Width = 588, Height = 40, ForeColor = Color.FromArgb(110, 60, 170) }; readonly Button b1, b2, b3, b4; readonly System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer { Interval = 1500 }; bool zakr;
         public HarnessOkno()
         {
-            Text = "Агент для всего компьютера"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(560, 362); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
-            Controls.Add(new Label { Left = 16, Top = 12, Width = 528, Height = 122, Text = "DeepSeek Harness - открытая бесплатная программа компании DeepSeek. Агент в ней сам читает и пишет файлы, запускает команды, разбирает таблицы и код.\r\n\r\nМы подключим бесплатный ИИ, навыки по 1С и команды: /shturm - мозговой штурм, /orkestrator - раздать работу помощникам. Ключ не нужен. Лимит дневной: кончится - кнопка «Роутеры» даст другой ИИ." });
-            Controls.Add(new Label { Left = 16, Top = 136, Width = 528, Height = 76, ForeColor = Color.Firebrick, Text = "Агент может без вопроса прочитать любой ваш файл на этом компьютере, не только в своей папке. Прочитанное вместе с паролями уходит в интернет: через наш роутер в DeepSeek (Китай), через ваш - к его моделям. Файлы он может изменить и удалить: сделайте копии." });
-            b1 = new Button { Text = "1. Скачать Harness", Left = 16, Top = 224, Width = 168, Height = 34 }; b2 = new Button { Text = "2. Подключить ИИ", Left = 196, Top = 224, Width = 168, Height = 34 }; b3 = new Button { Text = "3. Открыть", Left = 376, Top = 224, Width = 168, Height = 34 };
-            var no = new Button { Text = "Закрыть", Left = 444, Top = 320, Width = 100, Height = 28, DialogResult = DialogResult.Cancel }; var br = new Button { Text = "Роутеры...", Left = 226, Top = 320, Width = 100, Height = 28 }; var bn = new Button { Text = "Навыки...", Left = 335, Top = 320, Width = 100, Height = 28 }; br.Click += (s, e) => { using (var f = new RouteryOkno()) f.ShowDialog(this); }; bn.Click += (s, e) => { using (var f = new NavykiOkno()) f.ShowDialog(this); }; Controls.Add(br); Controls.Add(bn); var ot = new LinkLabel { Text = "Отключить наш ИИ от Harness", Left = 14, Top = 326, AutoSize = true };
-            Controls.AddRange(new Control[] { b1, b2, b3, st, no, ot }); CancelButton = no;
+            Text = "Агент для всего компьютера"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(620, 362); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
+            Controls.Add(new Label { Left = 16, Top = 12, Width = 588, Height = 122, Text = "DeepSeek Harness - открытая бесплатная программа компании DeepSeek. Агент в ней сам читает и пишет файлы, запускает команды, разбирает таблицы и код.\r\n\r\nМы подключим бесплатный ИИ, навыки по 1С и команды: /shturm - мозговой штурм, /orkestrator - раздать работу помощникам. Ключ не нужен. Лимит дневной: кончится - кнопка «Роутеры» даст другой ИИ." });
+            Controls.Add(new Label { Left = 16, Top = 136, Width = 588, Height = 76, ForeColor = Color.Firebrick, Text = "Агент может без вопроса прочитать любой ваш файл на этом компьютере, не только в своей папке. Прочитанное вместе с паролями уходит в интернет: через наш роутер в DeepSeek (Китай), через ваш - к его моделям. Файлы он может изменить и удалить: сделайте копии." });
+            b1 = Shag("1. Скачать", 0); b2 = Shag("2. Подключить ИИ", 1); b3 = Shag("3. Закрыть Harness", 2); b4 = Shag("4. Открыть Harness", 3);
+            var no = new Button { Text = "Закрыть", Left = 504, Top = 320, Width = 100, Height = 28, DialogResult = DialogResult.Cancel }; var br = new Button { Text = "Роутеры...", Left = 286, Top = 320, Width = 100, Height = 28 }; var bn = new Button { Text = "Навыки...", Left = 395, Top = 320, Width = 100, Height = 28 }; br.Click += (s, e) => { using (var f = new RouteryOkno()) f.ShowDialog(this); }; bn.Click += (s, e) => { using (var f = new NavykiOkno()) f.ShowDialog(this); }; Controls.Add(br); Controls.Add(bn); var ot = new LinkLabel { Text = "Отключить наш ИИ", Left = 14, Top = 326, AutoSize = true }; var gd = new LinkLabel { Text = "Гайд по шагам", Left = 156, Top = 326, AutoSize = true }; gd.LinkClicked += (s, e) => Ssylka.Otkryt("https://16.oblako.tech/ibsrv/harness.html");
+            Controls.AddRange(new Control[] { b1, b2, b3, b4, st, no, ot, gd }); CancelButton = no;
             b1.Click += (s, e) => { Ssylka.Otkryt(Harness.Skachat); st.Text = "Файл 298 МБ качает браузер с сайта DeepSeek. Установите его, потом нажмите «2. Подключить ИИ»."; };
             b2.Click += (s, e) =>
             {
-                b2.Enabled = false; new Thread(() => { string o = null; try { Harness.Nastroit(t => Pok(() => st.Text = t)); } catch (Exception ex) { o = ex.Message; } Pok(() => { b2.Enabled = true; Sost(); st.Text = o == null ? "Готово. В Harness выберите «DeepSeek V4.1 Flash через наш роутер». Если он был открыт, перезапустите его." : "Не вышло: " + o; }); }) { IsBackground = true }.Start();
+                b2.Enabled = false; new Thread(() => { string o = null; try { Harness.Nastroit(t => Pok(() => st.Text = t)); } catch (Exception ex) { o = ex.Message; } Pok(() => { b2.Enabled = true; Sost(); st.Text = o != null ? "Не вышло: " + o : "Готово. " + (Harness.Otkryt ? "Harness сейчас открыт: нажмите шаг 3, потом шаг 4. " : "Нажмите шаг 4. ") + "В Harness выберите «DeepSeek V4.1 Flash через наш роутер»."; }); }) { IsBackground = true }.Start();
             };
-            b3.Click += (s, e) => { string x = Harness.Exe(); if (x == null) st.Text = "Harness не найден. Скачайте и установите его."; else try { Process.Start(x); } catch (Exception ex) { st.Text = ex.Message; } };
+            b3.Click += (s, e) =>
+            {
+                if (MessageBox.Show(this, "Закрыть DeepSeek Harness?\r\n\r\nЧаты сохранятся. Если агент сейчас работает, задача остановится.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                zakr = true; Knopki(); st.Text = "Закрываю Harness..."; new Thread(() => { string o; try { o = Harness.Zakryt(Harness.Okna()); } catch (Exception ex) { o = ex.Message; } Pok(() => { zakr = false; Knopki(); st.Text = o ?? "Harness закрыт. Нажмите «4. Открыть Harness»: он прочитает новые настройки."; }); }) { IsBackground = true }.Start();
+            };
+            b4.Click += (s, e) => { string x = Harness.Exe(); if (x == null) st.Text = "Harness не найден. Скачайте и установите его."; else try { Process.Start(x); } catch (Exception ex) { st.Text = ex.Message; } };
             ot.LinkClicked += (s, e) => { try { Harness.Otklyuchit(); Sost(); st.Text = "Отключено. Навыки остались в папке " + Path.Combine(Harness.Dom, "skills"); } catch (Exception ex) { st.Text = ex.Message; } };
-            Sost();
+            Sost(); Knopki(); tm.Tick += (s, e) => Knopki(); tm.Start(); FormClosed += (s, e) => tm.Dispose();
         }
+        static Button Shag(string t, int n) { return new Button { Text = t, Left = 16 + n * 149, Top = 224, Width = 141, Height = 34 }; }
+        // Шаг 3 нужен, только если Harness открыт: окном или спрятан у часов.
+        void Knopki() { b3.Enabled = !zakr && Harness.Otkryt; b4.Enabled = !zakr; }
         void Pok(Action a) { try { if (!IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } }
         void Sost() { bool u = Harness.Exe() != null, p = Harness.Podklyuchen; st.Text = (u ? "Harness установлен. " : "Harness не установлен. ") + (p ? "Наш ИИ подключён." : "Наш ИИ ещё не подключён."); }
     }

@@ -160,7 +160,7 @@ namespace DevZapusk
         readonly Button bDa = Mal("Хорошо"), bNet = Mal("Плохо"), bKop = Mal("Копировать"), bCsv = Mal("Таблица в Excel"), bGoo = Mal("Спросить в Google");
         readonly ToolTip pods = new ToolTip();
         IIstochnik ist; int istKod = -1; string papka; Tablica posl; volatile bool zanyat; Chat c = Chat.Novyj(); List<Chat> vse = new List<Chat>(); readonly List<string> vl = new List<string>(); Router.Upravlenie upr; bool gruzim;
-        List<Dictionary<string, object>> modeli = new List<Dictionary<string, object>>(); readonly List<KeyValuePair<Podkl, ModelR>> svoi = new List<KeyValuePair<Podkl, ModelR>>(); int predMod; int kontekst = 64000;
+        List<Dictionary<string, object>> modeli = new List<Dictionary<string, object>>(); readonly List<KeyValuePair<Podkl, ModelR>> svoi = new List<KeyValuePair<Podkl, ModelR>>(); int predMod; List<Podkl> gotovye = new List<Podkl>(); volatile bool otkryt; int kontekst = 64000;
         static ComboBox Spis(int w) { return new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = w, Margin = new Padding(0, 2, 6, 0) }; }
         static Button Mal(string t) { return new Button { Text = t, AutoSize = true, Height = 24, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, Visible = false, ForeColor = Color.DimGray }; }
 
@@ -200,6 +200,7 @@ namespace DevZapusk
             gde.Items.Add("Общий вопрос по 1С"); gde.Items.Add(b == null ? "База: выберите её в списке" : "База «" + b.Name + "»"); gde.Items.Add("База в интернете: OData, 1С:Фреш..."); gde.Items.Add("Файлы из папки..."); gde.SelectedIndex = 0; gde.DropDownWidth = 300;
             Modeli(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "imya", "" }, { "vid", "DeepSeek V4.1 Flash" }, { "kartinki", true } } }); usilie.Items.AddRange(new object[] { "Усилие: быстрое", "Усилие: низкое", "Усилие: высокое" }); usilie.SelectedIndex = 1; kak.Items.AddRange(new object[] { "Один ответ", "Мозговой штурм", "Оркестратор" }); kak.SelectedIndex = 1; kak.DropDownWidth = 150;
             Vybor(false); model.SelectedIndexChanged += (s, e) => { if (gruzim) return; if (model.SelectedIndex == model.Items.Count - 1) { gruzim = true; model.SelectedIndex = predMod; gruzim = false; BeginInvoke(new Action(Routery)); } else predMod = model.SelectedIndex; }; foreach (var x in new[] { model, usilie, kak }) x.SelectedIndexChanged += (s, e) => { if (!gruzim) Vybor(true); usilie.Enabled = Svoya() == null; sost.Invalidate(); };
+            model.DropDown += (s, e) => otkryt = true; model.DropDownClosed += (s, e) => otkryt = false;
             gde.SelectedIndexChanged += (s, e) => Istochnik(); bGoo.Click += (s, e) => VGoogle(); pods.SetToolTip(bGoo, "Бесплатно: вопрос откроется в вашем браузере, в Режиме ИИ Google.\r\nПустое поле - уйдёт прошлый вопрос этого чата. Базу и файлы Google не видит.");
             pods.SetToolTip(usilie, "Быстрое: без размышлений. Низкое: модель немного думает. Высокое: думает долго, отвечает точнее."); pods.SetToolTip(kak, "Один ответ: быстро. Мозговой штурм: три модели или роли отвечают, ещё один шаг сверяет.\r\nОркестратор: делит большую задачу на части, помощники делают их одновременно, потом проверка и сборка.\r\nПодключите свои роутеры, и в штурме будут спорить модели разных авторов."); pods.SetToolTip(vyvod, "Отправить строки найденной таблицы ИИ, чтобы он сделал выводы"); pods.SetToolTip(plus, "Картинка, скриншот или текстовый файл. Скриншот можно вставить и клавишами Ctrl+V"); pods.SetToolTip(sost, "Контекст - сколько разговора модель держит в памяти. Заполнится - программа сама сожмёт начало. Щёлкните, чтобы сжать сейчас.");
             // действия
@@ -219,6 +220,7 @@ namespace DevZapusk
         // ---------- модели и выбор человека ----------
         void UznatModeli()
         {
+            ThreadPool.QueueUserWorkItem(o => { var g = Katalog.Gotovye(); if (g.Count == 0) return; while (otkryt || zanyat) Thread.Sleep(200); Pokaz(() => { gotovye = g; Modeli(modeli); Vybor(false); sost.Invalidate(); }); });
             var z = Router.Zhiv(); if (z == null) return; object m, k;
             Pokaz(() => { if (z.TryGetValue("modeli", out m) && m is System.Collections.IEnumerable) { var l = ((System.Collections.IEnumerable)m).OfType<Dictionary<string, object>>().ToList(); if (l.Count > 0) Modeli(l); } if (z.TryGetValue("kontekst", out k)) kontekst = Math.Max(1000, Convert.ToInt32(k)); Vybor(false); sost.Invalidate(); });
         }
@@ -226,8 +228,8 @@ namespace DevZapusk
         // Сначала модели нашего роутера, потом роутеры человека, последней строкой - подключить ещё.
         void Modeli(List<Dictionary<string, object>> l)
         {
-            string byl = model.Text; gruzim = true; modeli = l; svoi.Clear(); foreach (var p in Katalog.Moi()) foreach (var m in p.Modeli) svoi.Add(new KeyValuePair<Podkl, ModelR>(p, m)); model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid")); foreach (var x in svoi) model.Items.Add(x.Value.Imya + " · " + x.Key.Imya); model.Items.Add("Подключить свой роутер...");
-            int i = model.Items.IndexOf(byl); model.SelectedIndex = predMod = i >= 0 && i < model.Items.Count - 1 ? i : 0; model.DropDownWidth = 380; gruzim = false; usilie.Enabled = Svoya() == null;
+            string byl = model.Text; gruzim = true; modeli = l; svoi.Clear(); var moi = Katalog.Moi(); foreach (var p in moi.Concat(gotovye.Where(g => moi.All(q => q.Id != g.Id)))) foreach (var m in p.Modeli) svoi.Add(new KeyValuePair<Podkl, ModelR>(p, m)); model.Items.Clear(); foreach (var x in l) model.Items.Add(Js.Str(x, "vid")); foreach (var x in svoi) model.Items.Add(x.Value.Imya + " · " + x.Key.Imya + (x.Key.Gotov ? OpenAi.Korotko(x.Key) ? ", без ключа, вопрос до 700 знаков" : ", без ключа" : "")); model.Items.Add("Ещё роутеры: подключить со своим ключом...");
+            int i = model.Items.IndexOf(byl); model.SelectedIndex = predMod = i >= 0 && i < model.Items.Count - 1 ? i : 0; model.DropDownWidth = 430; model.MaxDropDownItems = 16; gruzim = false; usilie.Enabled = Svoya() == null;
         }
         KeyValuePair<Podkl, ModelR>? Svoya() { int i = model.SelectedIndex - modeli.Count; return i >= 0 && i < svoi.Count ? svoi[i] : (KeyValuePair<Podkl, ModelR>?)null; }
         void Routery() { using (var f = new RouteryOkno()) { f.ShowDialog(this); if (f.Izmeneno) { Modeli(modeli); Vybor(true); sost.Invalidate(); } } }
@@ -235,7 +237,7 @@ namespace DevZapusk
         List<Golos> Golosa(Dictionary<string, object> z, bool vse)
         {
             var sv = Svoya(); var l = new List<Golos>(); string nash = modeli.Count > 0 ? Js.Str(modeli[Math.Min(Math.Max(0, model.SelectedIndex), modeli.Count - 1)], "vid") : "DeepSeek"; if (sv != null) { nash = modeli.Count > 0 ? Js.Str(modeli[0], "vid") : nash; l.Add(Dirizher.Svoj(sv.Value.Key, sv.Value.Value, z)); } else l.Add(Dirizher.Nash(nash, z));
-            if (!vse) return l; if (sv != null) l.Add(Dirizher.Nash(nash, z)); foreach (var g in svoi.GroupBy(x => x.Key.Id)) if (l.Count < 3 && (sv == null || g.Key != sv.Value.Key.Id)) l.Add(Dirizher.Svoj(g.First().Key, g.First().Value, z)); return l;
+            if (!vse) return l; if (sv != null) l.Add(Dirizher.Nash(nash, z)); foreach (var g in svoi.Where(x => !x.Key.Gotov).GroupBy(x => x.Key.Id)) if (l.Count < 3 && (sv == null || g.Key != sv.Value.Key.Id)) l.Add(Dirizher.Svoj(g.First().Key, g.First().Value, z)); return l;
         }
         void Vybor(bool pisat)
         {
@@ -388,6 +390,7 @@ namespace DevZapusk
             if (bz && ist == null) { hod.Text = "База ещё не открыта."; return; }
             if (bz && vl.Count > 0) { hod.Text = "К вопросу по базе файлы не приложить. Выберите «Общий вопрос по 1С»."; return; }
             var sv = Svoya(); // выбран роутер человека: база и файлы уйдут ему, а не нам. Спрашиваем один раз.
+            if (sv != null && sv.Value.Key.Gotov && !Katalog.Mozhno(this, sv.Value.Key)) return;
             if ((bz || i == 3) && sv != null && !Razresheno.Contains(sv.Value.Key.Id)) { if (MessageBox.Show(this, "Выбрана модель роутера «" + sv.Value.Key.Imya + "».\r\n\r\nЕму уйдут " + (bz ? "имена таблиц и строки ответа из вашей базы" : "имена и текст файлов из папки") + ". Отправить?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return; Razresheno.Add(sv.Value.Key.Id); }
             var kart = vl.Where(EtoKart).ToList(); var fajl = vl.Where(x => !EtoKart(x)).ToList(); if (v.Length < 2) v = kart.Count > 0 ? "Что на картинке? Если это ошибка, как её исправить?" : "Разберите приложенные файлы.";
             var x0 = c.R.LastOrDefault(x => x.Zanyato > 0); // контекст почти полон - сначала сжимаем начало разговора

@@ -81,11 +81,13 @@ def rf(i):
     if m["kod"] in (403, 451, 0): return "не открывается"
     if m["kod"] == 200 and p["modelej"] and not m["modelej"]: return "обрывается"
     return "открывается"
+# Модели без ключа, которые программа показывает сразу. Каждой задали вопрос по 1С 24.12.2026.
+GOTOVYE = {'ovh': [{'id': 'Qwen3.8-27B', 'imya': 'Qwen3.8 27B', 'okno': 4000}], 'kilo': [{'id': 'kilo-auto/free', 'imya': 'Авто: сам выбирает свободную', 'okno': 256000}, {'id': 'upstage/solar-mini-4-5-free', 'imya': 'Upstage Solar Mini 4.5', 'okno': 524288}, {'id': 'nvidia/nemotron-3.5-super-vl:free', 'imya': 'NVIDIA Nemotron 3.5 Super VL', 'okno': 1000000, 'kartinki': True}, {'id': 'nvidia/nemotron-3.5-lightning:free', 'imya': 'NVIDIA Nemotron 3.5 Lightning', 'okno': 1000000}]}
 out = []
 for i, im, g, kto, chto, b, git, s, k in R:
     d = {"id": i, "imya": im, "gruppa": g, "kto": kto, "chto": chto, "besplatno": b, "git": git, "sajt": s, "klyuch": k, "url": pk[i]["url"], "rf": rf(i), "bezklyucha": g == A}
     if i == "anthropic": d["api"] = "anthropic-messages"
-    if g == A: d["bezklyucha_modeli"] = {"ovh": r"^Qwen3\.8-27B$", "kilo": r"free"}[i]
+    if g == A: d["bezklyucha_modeli"] = {"ovh": r"^Qwen3\.8-27B$", "kilo": r"free"}[i]; d["gotovye"] = GOTOVYE[i]
     out.append(d)
 for i, im, u, chto, git, s in LOK:
     out.append({"id": i, "imya": im, "gruppa": L, "kto": chto, "chto": "Адрес: " + u, "besplatno": "Бесплатно, работает на вашем железе." if i not in ("svoj", "omniroute", "9router", "litellm", "newapi", "oneapi", "bifrost") else "Программа бесплатна, модели - как у поставщика." if i != "svoj" else "", "git": git, "sajt": s, "klyuch": "", "url": u, "rf": "открывается", "bezklyucha": True, "lokalnyj": True})

@@ -17,14 +17,15 @@ namespace DevZapusk
 {
     class Rou
     {
-        public string Id, Imya, Gruppa, Kto, Chto, Besplatno, Git, Sajt, Klyuch, Url, Rf, Api, BkModeli; public bool BezKlyucha, Lokalnyj;
+        public string Id, Imya, Gruppa, Kto, Chto, Besplatno, Git, Sajt, Klyuch, Url, Rf, Api, BkModeli; public bool BezKlyucha, Lokalnyj; public List<ModelR> Gotovye = new List<ModelR>();
         public Rou(Dictionary<string, object> d)
         {
-            Func<string, string> s = k => Js.Str(d, k); Id = s("id"); Imya = s("imya"); Gruppa = s("gruppa"); Kto = s("kto"); Chto = s("chto"); Besplatno = s("besplatno"); Git = s("git"); Sajt = s("sajt"); Klyuch = s("klyuch"); Url = s("url"); Rf = s("rf"); Api = s("api"); BkModeli = s("bezklyucha_modeli"); BezKlyucha = s("bezklyucha") == "True"; Lokalnyj = s("lokalnyj") == "True";
+            Func<string, string> s = k => Js.Str(d, k); Id = s("id"); Imya = s("imya"); Gruppa = s("gruppa"); Kto = s("kto"); Chto = s("chto"); Besplatno = s("besplatno"); Git = s("git"); Sajt = s("sajt"); Klyuch = s("klyuch"); Url = s("url"); Rf = s("rf"); Api = s("api"); BkModeli = s("bezklyucha_modeli"); BezKlyucha = s("bezklyucha") == "True"; Lokalnyj = s("lokalnyj") == "True"; object g; int n;
+            if (BezKlyucha && !Lokalnyj && d.TryGetValue("gotovye", out g) && g is IEnumerable) foreach (var x in ((IEnumerable)g).OfType<Dictionary<string, object>>()) if (Js.Str(x, "id") != "") Gotovye.Add(new ModelR { Id = Js.Str(x, "id"), Imya = Js.Str(x, "imya"), Okno = int.TryParse(Js.Str(x, "okno"), out n) ? n : 0, Kartinki = Js.Str(x, "kartinki") == "True" });
         }
     }
     public class ModelR { public string Id = "", Imya = ""; public int Okno; public bool Kartinki; }
-    public class Podkl { public string Id = "", Imya = "", Url = "", Api = "", Zakryto = ""; public List<ModelR> Modeli = new List<ModelR>(); }
+    public class Podkl { public string Id = "", Imya = "", Url = "", Api = "", Zakryto = ""; [System.Web.Script.Serialization.ScriptIgnore] public bool Gotov; public List<ModelR> Modeli = new List<ModelR>(); }
 
     static class Katalog
     {
@@ -39,8 +40,12 @@ namespace DevZapusk
         }
         public static List<Rou> Vse()
         {
-            try { if (File.Exists(Kesh)) { var l = Razobrat(File.ReadAllText(Kesh, Encoding.UTF8)); if (l.Count > 10) return l; } } catch (Exception) { }
-            using (var s = typeof(Katalog).Assembly.GetManifestResourceStream("katalog.json")) using (var r = new StreamReader(s, Encoding.UTF8)) return Razobrat(r.ReadToEnd());
+            List<Rou> l; using (var s = typeof(Katalog).Assembly.GetManifestResourceStream("katalog.json")) using (var r = new StreamReader(s, Encoding.UTF8)) l = Razobrat(r.ReadToEnd()); string svoj = Obnovleno;
+            // Скачанный список берём, только если он новее встроенного: после обновления программы старый файл не должен его перекрыть.
+            try { if (File.Exists(Kesh)) { var k = Razobrat(File.ReadAllText(Kesh, Encoding.UTF8)); if (k.Count > 10 && Data(Obnovleno) > Data(svoj)) return k; } } catch (Exception) { }
+            Obnovleno = svoj; return l;
+        }
+        static DateTime Data(string s) { DateTime d; return DateTime.TryParseExact(s, "dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d) ? d : DateTime.MinValue;
         }
         // Новые роутеры приходят без новой версии программы.
         public static void Obnovit()
@@ -53,6 +58,21 @@ namespace DevZapusk
         static void Pisat(List<Podkl> l) { string n = Fajl + ".nov"; File.WriteAllText(n, S.Serialize(l), new UTF8Encoding(false)); if (File.Exists(Fajl)) File.Replace(n, Fajl, null); else File.Move(n, Fajl); }
         public static void Sohranit(Podkl p) { var l = Moi(); l.RemoveAll(x => x.Id == p.Id); l.Add(p); Pisat(l); }
         public static void Ubrat(string id) { var l = Moi(); l.RemoveAll(x => x.Id == id); Pisat(l); }
+        // Роутеры, которые отвечают без ключа: их модели видны сразу, подключать не надо. Берём только те, что сейчас есть в живом списке роутера. Вопрос человека при этом никуда не уходит.
+        public static List<Podkl> Gotovye()
+        {
+            var moi = Moi(); var l = Vse().Where(r => r.Gotovye.Count > 0 && moi.All(p => p.Id != r.Id)).ToList(); var o = new Podkl[l.Count];
+            var ts = l.Select((r, i) => new Thread(() => { try { var zh = OpenAi.Modeli(r.Url, "", 12000).Select(m => m.Id).ToList(); var m1 = r.Gotovye.Where(m => zh.Contains(m.Id)).ToList(); if (m1.Count > 0) o[i] = new Podkl { Id = r.Id, Imya = r.Imya, Url = r.Url, Api = r.Api, Gotov = true, Modeli = m1 }; } catch (Exception ex) { Core.Zhurnal("ИИ: без ключа недоступен " + r.Imya + ": " + ex.Message.Replace("\r\n", " ")); } }) { IsBackground = true }).ToList();
+            ts.ForEach(t => t.Start()); ts.ForEach(t => t.Join(15000)); return o.Where(p => p != null).ToList();
+        }
+        static string Flag { get { return Path.Combine(Core.Home, "ii-bez-klyucha.txt"); } }
+        // Вопрос уходит чужому сервису - предупреждаем один раз про каждый.
+        public static bool Mozhno(Form w, Podkl p)
+        {
+            try { if (File.Exists(Flag) && File.ReadAllLines(Flag, Encoding.UTF8).Contains(p.Id)) return true; } catch (IOException) { }
+            var r = Vse().FirstOrDefault(x => x.Id == p.Id); if (MessageBox.Show(w, "Эта модель отвечает через «" + p.Imya + "», это не наш сервис.\r\n\r\n" + (r == null ? "" : r.Kto + " " + r.Besplatno + "\r\n\r\n") + "Вопрос, прошлые реплики чата и картинки уйдут туда напрямую. Телефоны, почту и пароли в тексте программа скроет, на картинках не может. Имена людей и фирм уберите сами.\r\n\r\nОтправить?", w.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
+            try { File.AppendAllText(Flag, p.Id + "\r\n", new UTF8Encoding(false)); } catch (IOException) { } catch (UnauthorizedAccessException) { } return true;
+        }
         // Ключ шифрует Windows: прочитает только этот пользователь на этом компьютере.
         public static string Zakryt(string k) { return k == "" ? "" : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(k), null, DataProtectionScope.CurrentUser)); }
         public static string Klyuch(Podkl p) { try { return p.Zakryto == "" ? "" : Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(p.Zakryto), null, DataProtectionScope.CurrentUser)); } catch (CryptographicException) { return ""; } }
@@ -78,9 +98,9 @@ namespace DevZapusk
             return new Exception(p + (s.Trim() == "" ? "" : "\r\nОтвет роутера: " + (s.Length > 300 ? s.Substring(0, 300) : s).Trim()));
         }
         static int Chislo(Dictionary<string, object> d, params string[] k) { foreach (var x in k) { double n; if (double.TryParse(Js.Str(d, x), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.CurrentCulture, out n) && n >= 1000 && n < 1e8) return (int)n; } return 0; }
-        public static List<ModelR> Modeli(string url, string klyuch)
+        public static List<ModelR> Modeli(string url, string klyuch, int ms = 40000)
         {
-            string t; try { using (var rs = Zapros(url.TrimEnd('/') + "/models" + (url.Contains("anthropic.com") ? "?limit=100" : ""), klyuch, 40000).GetResponse()) using (var r = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) t = r.ReadToEnd().Trim(); }
+            string t; try { using (var rs = Zapros(url.TrimEnd('/') + "/models" + (url.Contains("anthropic.com") ? "?limit=100" : ""), klyuch, ms).GetResponse()) using (var r = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) t = r.ReadToEnd().Trim(); }
             catch (WebException ex) { throw Oshibka(ex, klyuch); }
             catch (IOException) { throw new Exception("Список моделей оборвался по дороге. Из России такое бывает с зарубежными роутерами."); }
             Dictionary<string, object> d; try { d = Js.Iz(t.StartsWith("[") ? "{\"data\":" + t + "}" : t); } catch (Exception) { throw new Exception("По этому адресу не роутер: вместо списка моделей пришла страница."); }
@@ -143,7 +163,7 @@ namespace DevZapusk
         readonly ListView sp = new ListView { View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, Left = 16, Top = 84, Width = 868, Height = 330, ShowGroups = true, BorderStyle = BorderStyle.FixedSingle };
         readonly Label kto = new Label { Left = 16, Top = 424, Width = 868, Height = 62 }, st = new Label { Left = 16, Top = 562, Width = 868, Height = 40, ForeColor = Color.FromArgb(110, 60, 170) };
         readonly LinkLabel ls = Ssy(16, "Сайт"), lg = Ssy(76, "Исходный код на GitHub"); readonly Button bk = Kn(16, 190, "Где взять ключ"), bp = Kn(216, 190, "Подключить..."), bo = Kn(416, 190, "Отключить"), bn = Kn(616, 160, "Обновить список"), bz = Kn(784, 100, "Закрыть"); readonly TextBox po = new TextBox { Left = 644, Top = 52, Width = 240 };
-        List<Rou> vse; public bool Izmeneno;
+        readonly CheckBox tb = new CheckBox { Left = 480, Top = 54, Width = 158, Height = 22, Text = "Только бесплатные" }; List<Rou> vse; public bool Izmeneno;
         static LinkLabel Ssy(int x, string t) { return new LinkLabel { Left = x, Top = 490, AutoSize = true, Text = t }; }
         static Button Kn(int x, int w, string t) { return new Button { Left = x, Top = 520, Width = w, Height = 34, Text = t }; }
         [System.Runtime.InteropServices.DllImport("user32", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
@@ -151,26 +171,28 @@ namespace DevZapusk
         public RouteryOkno()
         {
             Text = "Роутеры ИИ: кто есть кто"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(900, 610); Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
-            Controls.Add(new Label { Left = 16, Top = 10, Width = 868, Height = 38, Text = "Роутер - адрес, где по одному ключу отвечают модели ИИ. Наш бесплатный уже подключён. Кончился дневной лимит или нужна другая модель: выберите роутер, вставьте свой ключ. Модели появятся здесь и в DeepSeek Harness." });
-            Controls.Add(new Label { Left = 16, Top = 56, Width = 610, Height = 20, ForeColor = Color.DimGray, Text = "«Адрес из России» - наша проверка с сервера в Москве. У вашего провайдера может быть иначе." });
+            Controls.Add(new Label { Left = 16, Top = 10, Width = 868, Height = 38, Text = "Роутер - адрес, где по одному ключу отвечают модели ИИ. Зелёные работают сразу, их модели уже в списке окна ИИ. Остальным нужен ваш ключ: выберите строку, нажмите «Где взять ключ», потом «Подключить»." });
+            Controls.Add(new Label { Left = 16, Top = 56, Width = 456, Height = 20, ForeColor = Color.DimGray, Text = "«Адрес из России» проверен из Москвы, у вас может быть иначе." });
             foreach (var x in new[] { new { t = "Роутер", w = 176 }, new { t = "Кто это", w = 250 }, new { t = "Бесплатно", w = 206 }, new { t = "Адрес из России", w = 112 }, new { t = "У вас", w = 100 } }) sp.Columns.Add(x.t, x.w);
-            Controls.AddRange(new Control[] { sp, kto, ls, lg, bk, bp, bo, bn, bz, st, po }); bz.DialogResult = DialogResult.Cancel; CancelButton = bz; SendMessage(po.Handle, 0x1501, (IntPtr)1, "Поиск"); po.TextChanged += (s, e) => Pokazat(null);
+            Controls.AddRange(new Control[] { sp, kto, ls, lg, bk, bp, bo, bn, bz, st, po, tb }); sp.ShowItemToolTips = true; tb.CheckedChanged += (s, e) => Pokazat(null); bz.DialogResult = DialogResult.Cancel; CancelButton = bz; SendMessage(po.Handle, 0x1501, (IntPtr)1, "Поиск"); po.TextChanged += (s, e) => Pokazat(null);
             sp.SelectedIndexChanged += (s, e) => Vybran(); sp.DoubleClick += (s, e) => { if (bp.Enabled) Podklyuchit(); };
             ls.LinkClicked += (s, e) => Ssylka.Otkryt(V().Sajt); lg.LinkClicked += (s, e) => Ssylka.Otkryt(V().Git); bk.Click += (s, e) => Ssylka.Otkryt(V().Klyuch != "" ? V().Klyuch : V().Sajt); bp.Click += (s, e) => Podklyuchit();
             bo.Click += (s, e) => { var r = V(); if (r == null) return; Katalog.Ubrat(r.Id); Izmeneno = true; Garness(); Pokazat(r.Id); st.Text = r.Imya + " отключён, ключ с этого компьютера удалён."; };
-            bn.Click += (s, e) => { bn.Enabled = false; st.Text = "Скачиваю список..."; new Thread(() => { string o = null; try { Katalog.Obnovit(); } catch (Exception ex) { o = ex.Message; } Pok(() => { bn.Enabled = true; vse = Katalog.Vse(); Pokazat(null); st.Text = o == null ? "Список обновлён: " + Katalog.Obnovleno + ", роутеров " + vse.Count + "." : "Не вышло: " + o; }); }) { IsBackground = true }.Start(); };
+            bn.Click += (s, e) => { bn.Enabled = false; st.Text = "Скачиваю список..."; new Thread(() => { string o = null; try { Katalog.Obnovit(); } catch (Exception ex) { o = ex.Message; } Pok(() => { bn.Enabled = true; vse = Katalog.Vse(); Pokazat("ovh"); st.Text = o == null ? "Список обновлён: " + Katalog.Obnovleno + ", роутеров " + vse.Count + "." : "Не вышло: " + o; }); }) { IsBackground = true }.Start(); };
             vse = Katalog.Vse(); Pokazat("ovh"); st.Text = "Роутеров в списке: " + vse.Count + ". Проверено " + Katalog.Obnovleno + ".";
         }
         void Pok(Action a) { try { if (!IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } }
         Rou V() { return sp.SelectedItems.Count == 0 ? null : sp.SelectedItems[0].Tag as Rou; }
+        // «Только бесплатные»: есть модели без денег. Для многих всё равно нужен свой ключ.
+        static bool Besplatnyj(Rou r) { return Regex.IsMatch(r.Besplatno, "бесплатн|без ключа|без карты|пробный|\\bfree\\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(r.Besplatno, "только в самом|Программа бесплатна", RegexOptions.IgnoreCase); }
         void Pokazat(string id)
         {
             string q = po.Text.Trim(); var moi = Katalog.Moi(); sp.BeginUpdate(); sp.Items.Clear(); sp.Groups.Clear(); var gr = new Dictionary<string, ListViewGroup>();
             var nash = new ListViewGroup("Наш роутер, уже подключён"); sp.Groups.Add(nash); int n = 0; if (q == "") foreach (var a in Brend.Routery) { var i = new ListViewItem(new[] { Brend.Imya + " " + (++n), "Наш, открытый код. Модели DeepSeek", "Да, лимит на день общий", "открывается", "подключён" }, nash) { ToolTipText = new Uri(a).Host, ForeColor = Color.FromArgb(0, 128, 60) }; sp.Items.Add(i); }
             foreach (var r in vse)
             {
-                if (q != "" && (r.Imya + " " + r.Kto + " " + r.Chto + " " + r.Besplatno).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) < 0) continue; ListViewGroup g; if (!gr.TryGetValue(r.Gruppa, out g)) { g = gr[r.Gruppa] = new ListViewGroup(r.Gruppa); sp.Groups.Add(g); }
-                var p = moi.FirstOrDefault(x => x.Id == r.Id); var i = new ListViewItem(new[] { r.Imya, r.Kto, r.Besplatno, r.Lokalnyj ? "не нужен" : r.Rf, p == null ? "" : "моделей: " + p.Modeli.Count }, g) { Tag = r }; if (p != null) i.ForeColor = Color.FromArgb(0, 128, 60); sp.Items.Add(i); if (r.Id == id) { i.Selected = true; i.EnsureVisible(); }
+                if (tb.Checked && !Besplatnyj(r)) continue; if (q != "" && (r.Imya + " " + r.Kto + " " + r.Chto + " " + r.Besplatno).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) < 0) continue; ListViewGroup g; if (!gr.TryGetValue(r.Gruppa, out g)) { g = gr[r.Gruppa] = new ListViewGroup(r.Gruppa); sp.Groups.Add(g); }
+                var p = moi.FirstOrDefault(x => x.Id == r.Id); var i = new ListViewItem(new[] { r.Imya, r.Kto, r.Besplatno, r.Lokalnyj ? "не нужен" : r.Rf, p != null ? "моделей: " + p.Modeli.Count : r.Gotovye.Count > 0 ? "без ключа: " + r.Gotovye.Count : r.Lokalnyj ? "" : "нужен ключ" }, g) { Tag = r }; if (p != null || r.Gotovye.Count > 0) i.ForeColor = Color.FromArgb(0, 128, 60); i.ToolTipText = r.Kto + "\r\n" + r.Chto + "\r\n" + r.Besplatno; sp.Items.Add(i); if (r.Id == id) { i.Selected = true; i.EnsureVisible(); }
             }
             sp.EndUpdate(); Vybran();
         }

@@ -14,7 +14,14 @@
    "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
    "rf": "открывается",
    "bezklyucha": true,
-   "bezklyucha_modeli": "^Qwen3\\.8-27B$"
+   "bezklyucha_modeli": "^Qwen3\\.8-27B$",
+   "gotovye": [
+    {
+     "id": "Qwen3.8-27B",
+     "imya": "Qwen3.8 27B",
+     "okno": 4000
+    }
+   ]
   },
   {
    "id": "kilo",
@@ -29,7 +36,30 @@
    "url": "https://api.kilo.ai/api/gateway",
    "rf": "не открывается",
    "bezklyucha": true,
-   "bezklyucha_modeli": "free"
+   "bezklyucha_modeli": "free",
+   "gotovye": [
+    {
+     "id": "kilo-auto/free",
+     "imya": "Авто: сам выбирает свободную",
+     "okno": 256000
+    },
+    {
+     "id": "upstage/solar-mini-4-5-free",
+     "imya": "Upstage Solar Mini 4.5",
+     "okno": 524288
+    },
+    {
+     "id": "nvidia/nemotron-3.5-super-vl:free",
+     "imya": "NVIDIA Nemotron 3.5 Super VL",
+     "okno": 1000000,
+     "kartinki": true
+    },
+    {
+     "id": "nvidia/nemotron-3.5-lightning:free",
+     "imya": "NVIDIA Nemotron 3.5 Lightning",
+     "okno": 1000000
+    }
+   ]
   },
   {
    "id": "openrouter",
