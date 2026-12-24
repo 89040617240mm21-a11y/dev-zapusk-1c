@@ -1480,8 +1480,8 @@ namespace DevZapusk
         {
             Text = Versiya.Okno;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(818, 520);
-            MinimumSize = new Size(834, 559);
+            ClientSize = new Size(818, 560);
+            MinimumSize = new Size(834, 599);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -1520,7 +1520,7 @@ namespace DevZapusk
             warn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             // Реклама ИИ-агента и контакты, справа под кнопками.
-            var rek = new Panel { Left = 366, Top = 382, Width = 440, Height = 100, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var rek = new Panel { Left = 366, Top = 422, Width = 440, Height = 100, BackColor = Color.FromArgb(240, 232, 252), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             var fiol = Color.FromArgb(110, 60, 170);
             try { rek.Controls.Add(new PictureBox { Left = 6, Top = 5, Width = 66, Height = 66, SizeMode = PictureBoxSizeMode.Zoom, Image = Image.FromStream(typeof(Glavnoe).Assembly.GetManifestResourceStream("maskot.png")) }); } catch { }
             rek.Controls.Add(new Label { Text = Brend.Imya, Left = 78, Top = 4, AutoSize = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = fiol });
@@ -1593,6 +1593,10 @@ namespace DevZapusk
             tip.SetToolTip(bKop, "Копия файловой базы в zip, с проверкой. Хранятся " + Kopiya.Hranit + " последних.\r\nПока идёт копия, в базе работать нельзя.");
             var bHar = Btn("Агент для компьютера", "robot", x2, 345, w, (s, e) => { using (var f = new HarnessOkno()) f.ShowDialog(this); });
             tip.SetToolTip(bHar, "DeepSeek Harness с бесплатным ИИ и навыками 1С:\r\nсам читает и пишет файлы, запускает команды.");
+            var bConv = Btn("Размер и конвертация базы", "disk", x, 374, w, (s, e) => Instrument("1CD-Converter.exe"));
+            tip.SetToolTip(bConv, "1С Мастер БД: размер таблиц базы, конвертация формата 8.2↔8.3,\r\nобслуживание PostgreSQL/MS SQL, очистка размера базы.");
+            var bPwd = Btn("Сменить пароль 1С", "kod", x2, 374, w, (s, e) => Instrument("smena-parolya-1c.exe"));
+            tip.SetToolTip(bPwd, "Задать новый пароль пользователю 1С, если прежний забыт.\r\nТолько на копии базы. Подбор чужих паролей не делается.");
             NadpisiRezhima();
             var bx = Btn("Выход", "dver", x + 440 - 92, 488, 92, (s, e) => Close()); bx.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
@@ -1653,6 +1657,22 @@ namespace DevZapusk
         }
 
         Baza Sel() { return list.SelectedIndices.Count > 0 && list.SelectedIndices[0] < bases.Count ? bases[list.SelectedIndices[0]] : null; }
+        // Запуск инструмента обслуживания базы - отдельным exe рядом с программой (не внутри неё).
+        void Instrument(string exe)
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(Application.ExecutablePath);
+                string path = Path.Combine(dir, exe);
+                if (!File.Exists(path))
+                {
+                    MessageBox.Show(this, "Инструмент «" + exe + "» не найден рядом с программой.\r\n\r\nСкачайте полный релиз с сайтом инструментов или положите " + exe + " в папку программы.", "Нет инструмента", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = dir });
+            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
         void ShowSel() { var b = Sel(); conn.Text = b == null ? "" : b.Connect; }
         readonly ComboBox cbRel = new ComboBox();
         bool zapoln;
