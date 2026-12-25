@@ -59,12 +59,41 @@ namespace DevZapusk
         readonly Process p; readonly StreamWriter w; readonly StreamReader r; List<string> imena;
         public string Konfiguraciya = "";
         public string Yazyk { get { return "1c"; } }
-        public IstochnikCom(string stroka, string prog)
+        IstochnikCom(Process p, StreamWriter w, StreamReader r, string konf) { this.p = p; this.w = w; this.r = r; Konfiguraciya = konf; }
+
+        // Пробует войти по очереди несколькими строками подключения в ОДНОМ дочернем процессе.
+        // proba(i) зовётся перед каждой попыткой - для показа прогресса. При успехе возвращает источник.
+        // Все пары неверны - null, osh = последняя ошибка. Ошибка не про пароль (лицензия, нет comcntr, база занята) - stop = true, перебор прекращён.
+        public static IstochnikCom Vojti(string prog, IList<string> stroki, Action<int> proba, out string osh, out bool stop)
         {
+            osh = ""; stop = false;
             var psi = new ProcessStartInfo(typeof(IstochnikCom).Assembly.Location, "--com-sluga " + prog) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true };
-            p = Process.Start(psi);
-            w = new StreamWriter(p.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true }; r = new StreamReader(p.StandardOutput.BaseStream, Encoding.UTF8);
-            try { Konfiguraciya = Js.Str(Komanda(300, "d", "vhod", "str", stroka), "konf"); } catch { Dispose(); throw; }
+            var p = Process.Start(psi);
+            var w = new StreamWriter(p.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true }; var r = new StreamReader(p.StandardOutput.BaseStream, Encoding.UTF8);
+            try
+            {
+                for (int i = 0; i < stroki.Count; i++)
+                {
+                    if (proba != null) proba(i);
+                    w.WriteLine(Js.V(new Dictionary<string, object> { { "d", "vhod" }, { "str", stroki[i] } }));
+                    var t = r.ReadLineAsync();
+                    if (!t.Wait(300 * 1000)) { osh = "База не открылась за 5 минут. Частая причина: на этом компьютере нет лицензии 1С, и 1С долго её ищет."; stop = true; break; }
+                    string o = t.Result; if (o == null) { osh = "1С закрыла подключение по COM. Откройте окно ИИ заново."; stop = true; break; }
+                    var x = Js.Iz(o); string e = Js.Str(x, "oshibka");
+                    if (e == "") return new IstochnikCom(p, w, r, Js.Str(x, "konf"));
+                    osh = e; if (!ParolNevern(e)) { stop = true; break; }
+                }
+            }
+            catch (Exception ex) { osh = ex.Message; stop = true; }
+            try { w.Close(); } catch { } try { if (!p.WaitForExit(3000)) p.Kill(); } catch { } p.Dispose();
+            return null;
+        }
+        // true только когда ошибка явно про учётные данные - тогда пробуем следующую пару. Прочее (лицензия, comcntr, занятость) - стоп.
+        static bool ParolNevern(string e)
+        {
+            string l = e.ToLower();
+            if (l.Contains("лиценз") || l.Contains("ключ защиты") || l.Contains("comcntr") || l.Contains("не зарегистрирован") || l.Contains("закрыла подключение") || l.Contains("не открылась за")) return false;
+            return l.Contains("парол") || l.Contains("имя или") || l.Contains("пользовател") || l.Contains("идентификац") || l.Contains("аутентиф") || l.Contains("не определ") || l.Contains("неверн");
         }
         Dictionary<string, object> Komanda(int sek, params object[] kv)
         {
@@ -204,6 +233,39 @@ namespace DevZapusk
                 st.Add(l);
             }
             return new Dictionary<string, object> { { "kolonki", kol }, { "stroki", st }, { "obrezana", obr } };
+        }
+    }
+
+    // ---------- Список пользователей файловой базы без входа в 1С ----------
+    // Имена и у кого нет пароля читает отдельная GPL-утилита (parol.zip), запуском "list" - в ядро программы не линкуется.
+    static class Polzovateli1C
+    {
+        public class U { public string Imya = ""; public bool EstParol; public bool Adm; }
+        // papkaBazy - папка файловой базы (где лежит 1Cv8.1CD). При неудаче - пустой список и osh.
+        public static List<U> Spisok(string papkaBazy, out string osh)
+        {
+            osh = ""; var l = new List<U>();
+            try
+            {
+                if (string.IsNullOrEmpty(papkaBazy)) { osh = "это не файловая база"; return l; }
+                string f = Path.Combine(papkaBazy, "1Cv8.1CD"); if (!File.Exists(f)) { osh = "нет файла 1Cv8.1CD"; return l; }
+                string exe = Core.Instrument("parol.zip", "smena-parolya-1c.exe"); if (exe == null) { osh = "инструмент чтения не встроен"; return l; }
+                var psi = new ProcessStartInfo(exe, "list \"" + f + "\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = new UTF8Encoding(false), WorkingDirectory = Path.GetDirectoryName(exe) };
+                using (var p = Process.Start(psi))
+                {
+                    string outp = p.StandardOutput.ReadToEnd();
+                    if (!p.WaitForExit(20000)) { try { p.Kill(); } catch { } osh = "чтение заняло слишком долго"; return l; }
+                    foreach (var line in outp.Split('\n'))
+                    {
+                        string s = line.TrimEnd('\r');
+                        if (s.StartsWith("ОШИБКА:")) { osh = s.Substring(7).Trim(); continue; }
+                        var m = Regex.Match(s, "^\\d+\t(.*?)\tпароль:(есть|нет)\tадм:(да)?$");
+                        if (m.Success) l.Add(new U { Imya = m.Groups[1].Value, EstParol = m.Groups[2].Value == "есть", Adm = m.Groups[3].Value == "да" });
+                    }
+                }
+            }
+            catch (Exception ex) { osh = ex.Message; }
+            return l;
         }
     }
 

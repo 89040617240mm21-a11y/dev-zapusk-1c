@@ -189,6 +189,7 @@ namespace DevZapusk
         readonly FlowLayoutPanel vlozh = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 74, Visible = false, WrapContents = false, AutoScroll = true };
         readonly Label hod = new Label { Dock = DockStyle.Fill, ForeColor = Fiol, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true }, zag = new Label { Left = 14, Top = 13, AutoSize = false, Width = 400, Height = 22, AutoEllipsis = true, Font = new Font("Segoe UI", 11f, FontStyle.Bold) };
         readonly Panel sost = new Panel { Dock = DockStyle.Bottom, Height = 24, BackColor = Color.White };
+        readonly Label gruzNadpis = new Label { Dock = DockStyle.Top, Height = 48, Visible = false, ForeColor = Color.FromArgb(110, 60, 170), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 11f, FontStyle.Bold), BackColor = Color.FromArgb(247, 243, 253) };
         readonly ListBox spisok = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 44, IntegralHeight = false, BackColor = Svet };
         readonly TextBox poisk = new TextBox { Dock = DockStyle.Top, Font = new Font("Segoe UI", 9.5f) };
         readonly Button bDa = Mal("Хорошо"), bNet = Mal("Плохо"), bKop = Mal("Копировать"), bCsv = Mal("Таблица в Excel"), bGoo = Mal("Спросить в Google");
@@ -228,7 +229,7 @@ namespace DevZapusk
             var ryad = new Panel { Dock = DockStyle.Bottom, Height = 34 }; var fl = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 3, 0, 0) }; fl.Controls.AddRange(new Control[] { plus, gde, model, usilie, kak, vyvod }); ryad.Controls.Add(fl); ryad.Controls.Add(go);
             ram.Controls.Add(vvod); ram.Controls.Add(vlozh); ram.Controls.Add(ryad); karta.Controls.Add(ram);
             var str = new Panel { Dock = DockStyle.Bottom, Height = 28, Padding = new Padding(14, 2, 12, 2) }; str.Controls.Add(hod); str.Controls.Add(bCsv); str.Controls.Add(bKop); str.Controls.Add(bDa); str.Controls.Add(bNet); str.Controls.Add(bGoo); bGoo.Visible = true; bGoo.ForeColor = Fiol; bGoo.FlatAppearance.BorderColor = Fiol;
-            var sred = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 4, 4) }; sred.Controls.Add(chat); sred.Controls.Add(tab);
+            var sred = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 4, 4) }; sred.Controls.Add(chat); sred.Controls.Add(tab); sred.Controls.Add(gruzNadpis);
             Controls.Add(sred); Controls.Add(str); Controls.Add(karta); Controls.Add(sost); Controls.Add(verh); Controls.Add(lev);
             // списки
             gde.Items.Add("Общий вопрос по 1С"); gde.Items.Add(b == null ? "База: выберите её в списке" : "База «" + b.Name + "»"); gde.Items.Add("База в интернете: OData, 1С:Фреш..."); gde.Items.Add("Файлы из папки..."); gde.SelectedIndex = 0; gde.DropDownWidth = 300;
@@ -406,23 +407,89 @@ namespace DevZapusk
                 if (MessageBox.Show(this, "Базу держит её сервер ibsrv, вместе с ним по COM не войти.\r\n\r\nОстановить сервер? Открытые сеансы закроются, сначала сохраните работу.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) { gde.SelectedIndex = 0; return; }
                 UseWaitCursor = true; try { Core.StopServer(b); } catch (Exception ex) { MessageBox.Show(this, ex.Message, Text); gde.SelectedIndex = 0; return; } finally { UseWaitCursor = false; }
             }
-            if (i == 1 || i == 2)
+            if (i == 1) // база на этом компьютере по COM: сами пробуем войти без пароля и нашими служебными парами
             {
-                using (var f = new VhodVBazu(i == 1 ? b.Name : "", i == 2))
+                if (ist != null) { ist.Dispose(); ist = null; } istKod = i;
+                AvtoVhodCom(ProgCom(), b.Connect.TrimEnd(';') + ";");
+                return;
+            }
+            if (i == 2)
+            {
+                using (var f = new VhodVBazu("", true))
                 {
                     if (f.ShowDialog(this) != DialogResult.OK) { gde.SelectedIndex = 0; return; }
                     string a = f.Adres, u = f.User, p = f.Parol; if (ist != null) { ist.Dispose(); ist = null; } istKod = i;
-                    string prog = null; if (i == 1) { var v = Core.Ver(platform); prog = (v.Length > 1 && v[1] >= 5 ? "V85" : "V83") + ".COMConnector"; if (Type.GetTypeFromProgID(prog) == null) prog = Type.GetTypeFromProgID("V83.COMConnector") != null ? "V83.COMConnector" : prog; }
-                    string str = i == 1 ? b.Connect.TrimEnd(';') + ";" + (u == "" ? "" : "Usr=\"" + u.Replace("\"", "\"\"") + "\";Pwd=\"" + p.Replace("\"", "\"\"") + "\";") : null;
-                    Rabota(i == 1 ? "Вхожу в базу. Большая база открывается несколько минут..." : "Читаю описание OData, до 3 минут...", () =>
+                    Rabota("Читаю описание OData, до 3 минут...", () =>
                     {
-                        IIstochnik n = i == 1 ? (IIstochnik)new IstochnikCom(str, prog) : new IstochnikOData(a, u, p); int k = n.Imena().Count;
-                        Pokaz(() => { ist = n; Kusok("База открыта", (n is IstochnikCom ? ((IstochnikCom)n).Konfiguraciya + ", " : "") + "таблиц: " + k + ". Спрашивайте.", Color.FromArgb(0, 128, 60)); });
+                        IIstochnik n = new IstochnikOData(a, u, p); int k = n.Imena().Count;
+                        Pokaz(() => { ist = n; Kusok("База открыта", "таблиц: " + k + ". Спрашивайте.", Color.FromArgb(0, 128, 60)); });
                     }, osh => { Kusok("Не получилось", osh, Color.Firebrick); gde.SelectedIndex = 0; });
                 }
             }
             if (i == 3) using (var f = new FolderBrowserDialog { Description = "ИИ увидит имена текстовых файлов этой папки. Какие из них читать, вы подтвердите сами.", ShowNewFolderButton = false })
                 { if (f.ShowDialog(this) != DialogResult.OK) { gde.SelectedIndex = 0; return; } papka = f.SelectedPath; hod.Text = "Папка: " + papka; }
+        }
+
+        // Крупная надпись по центру окна: что программа делает сейчас. Пусто - скрыть.
+        void Gruz(string t) { Pokaz(() => { gruzNadpis.Text = t; gruzNadpis.Visible = t != ""; }); }
+        string ProgCom() { var v = Core.Ver(platform); string prog = (v.Length > 1 && v[1] >= 5 ? "V85" : "V83") + ".COMConnector"; if (Type.GetTypeFromProgID(prog) == null && Type.GetTypeFromProgID("V83.COMConnector") != null) prog = "V83.COMConnector"; return prog; }
+        // Служебные пары логин\tпароль из внешнего файла (рядом с exe или в %LOCALAPPDATA%\DevZapusk1C).
+        // В сам exe пары не вшиты: наш Администратор1 - с правами админа, в открытый доступ нельзя. Файл кладут только на наши и клиентские машины.
+        static List<string[]> nashiPary;
+        static List<string[]> NashiPary()
+        {
+            if (nashiPary != null) return nashiPary; var l = new List<string[]>();
+            foreach (var f in new[] { Path.Combine(Path.GetDirectoryName(Application.ExecutablePath) ?? "", "ii-vhod-parol.txt"), Path.Combine(Core.Home, "ii-vhod-parol.txt") })
+                try { if (File.Exists(f)) { foreach (var ln in File.ReadAllLines(f, Encoding.UTF8)) { if (ln.StartsWith("#") || ln.Trim() == "") continue; var t = ln.Split('\t'); if (t[0].Trim() != "" && l.All(x => !x[0].Equals(t[0].Trim(), StringComparison.OrdinalIgnoreCase))) l.Add(new[] { t[0].Trim(), t.Length > 1 ? t[1] : "" }); } } } catch { }
+            return nashiPary = l;
+        }
+        // Сам вход в базу на этом ПК: читаем пользователей, пробуем без пароля и нашими парами, не вышло - спрашиваем со списком.
+        void AvtoVhodCom(string prog, string baza)
+        {
+            var pol = new List<Polzovateli1C.U>(); IstochnikCom got = null; string err = null; int tablic = 0;
+            Func<string, string, string> str = (u, p) => baza + (u == "" && p == "" ? "" : "Usr=\"" + u.Replace("\"", "\"\"") + "\";Pwd=\"" + p.Replace("\"", "\"\"") + "\";");
+            Rabota("Подключаюсь к базе...", () =>
+            {
+                Gruz("Читаю список пользователей базы...");
+                string oshP; pol = Polzovateli1C.Spisok(b.FilePath, out oshP);
+                var proby = new List<string[]>(); // [0] строка подключения, [1] подпись для прогресса (пароль в тексте не пишем)
+                if (pol.Count == 0) proby.Add(new[] { str("", ""), "без пароля" });
+                foreach (var x in pol.Where(x => !x.EstParol)) proby.Add(new[] { str(x.Imya, ""), "пользователь «" + x.Imya + "» без пароля" });
+                foreach (var pr in NashiPary())
+                {
+                    if (pol.Count > 0 && pol.All(x => !x.Imya.Equals(pr[0], StringComparison.OrdinalIgnoreCase))) continue; // такого логина в базе нет
+                    if (pr[1] == "" && pol.Any(x => x.Imya.Equals(pr[0], StringComparison.OrdinalIgnoreCase) && !x.EstParol)) continue; // беспарольного уже добавили
+                    proby.Add(new[] { str(pr[0], pr[1]), "пользователь «" + pr[0] + "»" + (pr[1] == "" ? " без пароля" : " с нашим паролем") });
+                }
+                if (proby.Count == 0) { err = null; return; } // спросим у человека
+                string osh; bool stop;
+                got = IstochnikCom.Vojti(prog, proby.Select(x => x[0]).ToList(), k => Gruz("Пробую войти (" + (k + 1) + " из " + proby.Count + "): " + proby[k][1] + "..."), out osh, out stop);
+                if (got != null) { try { Gruz("База открыта, читаю состав..."); tablic = got.Imena().Count; } catch { } }
+                else if (stop) err = osh;
+            }, null, () =>
+            {
+                Gruz("");
+                if (got != null) { ist = got; Kusok("База открыта", (got.Konfiguraciya == "" ? "" : got.Konfiguraciya + ", ") + "таблиц: " + tablic + ". Вошёл сам, пароль не понадобился. Спрашивайте.", Color.FromArgb(0, 128, 60)); return; }
+                if (err != null) Kusok("Сам войти не смог", err, Color.Firebrick);
+                PokazatFormuVhoda(pol, prog, baza);
+            });
+        }
+        // Человек выбирает пользователя из списка и вводит пароль.
+        void PokazatFormuVhoda(List<Polzovateli1C.U> pol, string prog, string baza)
+        {
+            using (var f = new VhodVBazu(b.Name, false, pol))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK) { gde.SelectedIndex = 0; return; }
+                string u = f.User, p = f.Parol;
+                string str = baza + (u == "" && p == "" ? "" : "Usr=\"" + u.Replace("\"", "\"\"") + "\";Pwd=\"" + p.Replace("\"", "\"\"") + "\";");
+                Rabota("Вхожу в базу. Большая база открывается несколько минут...", () =>
+                {
+                    string osh; bool stop; var n = IstochnikCom.Vojti(prog, new List<string> { str }, null, out osh, out stop);
+                    if (n == null) throw new Exception(osh == "" ? "Войти не удалось." : osh);
+                    int k = n.Imena().Count;
+                    Pokaz(() => { ist = n; Kusok("База открыта", (n.Konfiguraciya == "" ? "" : n.Konfiguraciya + ", ") + "таблиц: " + k + ". Спрашивайте.", Color.FromArgb(0, 128, 60)); });
+                }, osh => { Kusok("Не получилось", osh, Color.Firebrick); gde.SelectedIndex = 0; });
+            }
         }
 
         // ---------- вопрос ----------

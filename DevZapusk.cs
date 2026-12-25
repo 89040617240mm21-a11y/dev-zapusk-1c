@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.3.2"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.3.3"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -112,6 +112,30 @@ namespace DevZapusk
         {
             lock (seans) { seans.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + s); if (seans.Count > 400) seans.RemoveRange(0, 200); }
             try { Directory.CreateDirectory(Home); File.AppendAllText(Log, DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  " + s + "\r\n", Encoding.UTF8); } catch { }
+        }
+
+        // Распаковывает встроенный zip-инструмент в %LOCALAPPDATA% и возвращает путь к его exe (GPL-утилита живёт отдельным процессом, в ядро не линкуется).
+        // Возвращает null, если инструмент в сборку не встроен. Распаковка одна на версию.
+        static readonly object instrLock = new object();
+        public static string Instrument(string resZip, string mainExe)
+        {
+            lock (instrLock)
+            {
+                string baseDir = Path.Combine(Home, "instrumenty", resZip), exe = Path.Combine(baseDir, mainExe), vf = Path.Combine(baseDir, "_v.txt");
+                if (File.Exists(exe) && File.Exists(vf) && File.ReadAllText(vf) == Versiya.Nomer) return exe;
+                if (Directory.Exists(baseDir)) try { Directory.Delete(baseDir, true); } catch { }
+                Directory.CreateDirectory(baseDir);
+                string tmpZip = Path.Combine(Path.GetTempPath(), resZip + "." + Guid.NewGuid().ToString("N") + ".tmp");
+                using (var st = typeof(Core).Assembly.GetManifestResourceStream(resZip))
+                {
+                    if (st == null) return null;
+                    using (var fs = File.Create(tmpZip)) st.CopyTo(fs);
+                }
+                try { System.IO.Compression.ZipFile.ExtractToDirectory(tmpZip, baseDir); }
+                finally { try { File.Delete(tmpZip); } catch { } }
+                File.WriteAllText(vf, Versiya.Nomer);
+                return File.Exists(exe) ? exe : null;
+            }
         }
 
         static string ReadShared(string f)
@@ -1771,25 +1795,9 @@ namespace DevZapusk
         {
             try
             {
-                string baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevZapusk1C", "instrumenty", resZip);
-                string exe = Path.Combine(baseDir, mainExe);
-                string vf = Path.Combine(baseDir, "_v.txt");
-                bool ok = File.Exists(exe) && File.Exists(vf) && File.ReadAllText(vf) == Versiya.Nomer;
-                if (!ok)
-                {
-                    if (Directory.Exists(baseDir)) try { Directory.Delete(baseDir, true); } catch { }
-                    Directory.CreateDirectory(baseDir);
-                    string tmpZip = Path.Combine(Path.GetTempPath(), resZip + "." + Guid.NewGuid().ToString("N") + ".tmp");
-                    using (var st = typeof(Glavnoe).Assembly.GetManifestResourceStream(resZip))
-                    {
-                        if (st == null) { MessageBox.Show(this, "Инструмент не встроен в эту сборку.", "Нет инструмента", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-                        using (var fs = File.Create(tmpZip)) st.CopyTo(fs);
-                    }
-                    try { System.IO.Compression.ZipFile.ExtractToDirectory(tmpZip, baseDir); }
-                    finally { try { File.Delete(tmpZip); } catch { } }
-                    File.WriteAllText(vf, Versiya.Nomer);
-                }
-                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = baseDir });
+                string exe = Core.Instrument(resZip, mainExe);
+                if (exe == null) { MessageBox.Show(this, "Инструмент не встроен в эту сборку.", "Нет инструмента", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }

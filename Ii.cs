@@ -189,22 +189,33 @@ namespace DevZapusk
         }
     }
 
-    // Вход в базу: пароль живёт только в памяти окна.
+    // Вход в базу: пароль живёт только в памяти окна. Для базы на этом ПК даём выпадающий список пользователей, чтобы не вписывать логин вслепую.
     class VhodVBazu : Form
     {
-        readonly TextBox a = new TextBox { Left = 130, Top = 48, Width = 330 }, u = new TextBox { Left = 130, Top = 78, Width = 330 }, p = new TextBox { Left = 130, Top = 108, Width = 330, UseSystemPasswordChar = true };
+        readonly TextBox a = new TextBox { Left = 130, Top = 48, Width = 330 }, p = new TextBox { Left = 130, Top = 108, Width = 330, UseSystemPasswordChar = true };
+        readonly ComboBox u = new ComboBox { Left = 130, Top = 78, Width = 330, DropDownStyle = ComboBoxStyle.DropDown };
         public string Adres { get { return a.Text.Trim(); } }
         public string User { get { return u.Text.Trim(); } }
         public string Parol { get { return p.Text; } }
-        public VhodVBazu(string imya, bool odata)
+        public VhodVBazu(string imya, bool odata, List<Polzovateli1C.U> polzovateli = null)
         {
             Text = odata ? "База по OData" : "Вход в базу"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(476, 184); Font = new Font("Segoe UI", 9f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
-            Controls.Add(new Label { Left = 12, Top = 10, Width = 452, Height = 34, Text = odata ? "Адрес базы в браузере, например https://1cfresh.com/a/ea/123456. В базе должен быть включён OData. ИИ данные только читает." : imya + "\r\nПрограмма только читает базу. Пароль нигде не сохраняется." });
+            Font = new Font("Segoe UI", 9f); BackColor = Color.White; AutoScaleMode = AutoScaleMode.None;
+            string shapka = odata ? "Адрес базы в браузере, например https://1cfresh.com/a/ea/123456. В базе должен быть включён OData. ИИ данные только читает." : imya + "\r\nПрограмма только читает базу. Пароль нигде не сохраняется.";
+            // Список пользователей базы: сами имена - в выпадающий список, у кого нет пароля - подсказкой.
+            if (polzovateli != null && polzovateli.Count > 0)
+            {
+                foreach (var x in polzovateli) u.Items.Add(x.Imya);
+                var bez = polzovateli.Where(x => !x.EstParol).Select(x => x.Imya).ToList();
+                shapka += "\r\nВыберите пользователя из списка." + (bez.Count > 0 ? " Без пароля: " + string.Join(", ", bez) + "." : "");
+            }
+            int h = polzovateli != null && polzovateli.Count > 0 ? 200 : 184;
+            ClientSize = new Size(476, h);
+            Controls.Add(new Label { Left = 12, Top = 10, Width = 452, Height = 50, Text = shapka });
             Controls.AddRange(new Control[] { new Label { Left = 12, Top = 51, Width = 116, Text = "Адрес базы", Visible = odata }, a, new Label { Left = 12, Top = 81, Width = 116, Text = "Пользователь 1С" }, u, new Label { Left = 12, Top = 111, Width = 116, Text = "Пароль" }, p });
             a.Visible = odata;
-            var ok = new Button { Text = "Подключиться", Left = 252, Top = 144, Width = 116, Height = 28, DialogResult = DialogResult.OK }; var no = new Button { Text = "Отмена", Left = 374, Top = 144, Width = 86, Height = 28, DialogResult = DialogResult.Cancel };
-            Controls.AddRange(new Control[] { ok, no }); AcceptButton = ok; CancelButton = no; ActiveControl = odata ? a : u;
+            var ok = new Button { Text = "Подключиться", Left = 252, Top = h - 40, Width = 116, Height = 28, DialogResult = DialogResult.OK }; var no = new Button { Text = "Отмена", Left = 374, Top = h - 40, Width = 86, Height = 28, DialogResult = DialogResult.Cancel };
+            Controls.AddRange(new Control[] { ok, no }); AcceptButton = ok; CancelButton = no; ActiveControl = odata ? (Control)a : u;
         }
     }
 

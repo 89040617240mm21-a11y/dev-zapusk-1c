@@ -231,6 +231,7 @@ static class SqlApi {
 static class Program {
     [STAThread]
     static int Main(string[] args){
+        if(args.Length>=1 && (args[0].ToLower()=="list"||args[0].ToLower()=="set")) try{ var so=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false)){AutoFlush=true}; Console.SetOut(so); }catch{}
         if(args.Length>=2 && args[0].ToLower()=="list"){ try{ string ver; var us=FileApi.List(args[1],out ver); Console.WriteLine("Формат "+ver); int c=0; foreach(var u in us){ c++; Console.WriteLine(c+"\t"+u.Name+"\tпароль:"+(u.PwdSet?"есть":"нет")+"\tадм:"+(u.Adm?"да":"")); } Console.WriteLine("Всего: "+c); return 0; }catch(Exception e){ Console.WriteLine("ОШИБКА: "+e.Message); return 1; } }
         if(args.Length>=4 && args[0].ToLower()=="set"){ try{ Console.WriteLine(FileApi.Set(args[1],args[2],args[3])); return 0; }catch(Exception e){ Console.WriteLine("ОШИБКА: "+e.Message); return 1; } }
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new MainForm()); return 0;
