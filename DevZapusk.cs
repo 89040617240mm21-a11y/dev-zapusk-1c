@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.3.1"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.3.2"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -909,6 +909,8 @@ namespace DevZapusk
             Font = new Font("Segoe UI", 9.5f); BackColor = Color.White;
             Controls.Add(new Label { Left = 14, Top = 16, Width = 220, Text = "Адрес в ссылках" });
             foreach (var a in Set.Vse()) adr.Items.Add(a);
+            // Внешний IP, узнанный раньше, сразу в список - чтобы его было видно без нажатий.
+            try { string vf = Path.Combine(Core.Home, "vneshnij-ip.txt"); if (File.Exists(vf)) { var tp = File.ReadAllText(vf).Split('\t'); if (tp.Length == 2 && adr.Items.Cast<Adres>().All(x => x.Ip != tp[0])) adr.Items.Add(new Adres { Ip = tp[0], Vid = "внешний IP (узнан " + tp[1] + ")" }); } } catch { }
             var dostup = new CheckBox { Left = 14, Top = 44, Width = 340, Height = 26, Text = "Доступ с других компьютеров", Checked = vse, AutoCheck = false };
             var vn = new Button { Left = 416, Top = 42, Width = 190, Height = 28, Text = "Доступ из интернета..." };
             Controls.AddRange(new Control[] { adr, dostup, vn, info });
@@ -981,19 +983,19 @@ namespace DevZapusk
         public string NajdenIp;
         readonly Porty p; readonly bool vse;
         readonly Label vnesh = new Label { Left = 14, Top = 90, Width = 562, Height = 38, ForeColor = Color.DimGray };
-        readonly Label itog = new Label { Left = 14, Top = 134, Width = 562, Height = 150 };
+        readonly Label itog = new Label { Left = 14, Top = 134, Width = 562, Height = 186 };
         readonly Button pr;
         public ProverkaInterneta(Porty porty, bool slushaetVse)
         {
             p = porty; vse = slushaetVse;
             Text = "Доступ из интернета"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(590, 352);
+            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(590, 388);
             Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; ShowInTaskbar = false;
             Controls.Add(new Label { Left = 14, Top = 14, Width = 562, Height = 54, ForeColor = Color.DimGray,
                 Text = "Проверяем, видно ли эту базу из интернета. Наш сервер снаружи пробует достучаться до вашего компьютера на порты базы - так же, как это сделал бы чужой. Никаких данных базы при этом не передаётся." });
             pr = new Button { Left = 14, Top = 68, Width = 190, Height = 28, Text = "Проверить сейчас" };
             Controls.AddRange(new Control[] { pr, vnesh, itog });
-            var close = new Button { Text = "Закрыть", Left = 476, Top = 314, Width = 100, Height = 28, DialogResult = DialogResult.OK };
+            var close = new Button { Text = "Закрыть", Left = 476, Top = 350, Width = 100, Height = 28, DialogResult = DialogResult.OK };
             Controls.Add(close); AcceptButton = CancelButton = close;
             // Показываем, что помним с прошлого раза, без запроса в сеть.
             string f = Path.Combine(Core.Home, "vneshnij-ip.txt");
@@ -1024,8 +1026,8 @@ namespace DevZapusk
             if (ipVnesh != null) vnesh.Text = "Внешний IP: " + ipVnesh + " - " + Set.NeMenyalsya(ipVnesh) + ". Статичный ли он, точно скажет провайдер.";
             else vnesh.Text = "Внешний IP узнать не удалось (нет интернета?).";
 
-            bool otkryt = st != null && st.ContainsKey(p.Http) && st[p.Http] == "open";
-            bool regOtkryt = st != null && st.ContainsKey(p.Reg) && st[p.Reg] == "open";
+            bool httpOpen = st != null && st.ContainsKey(p.Http) && st[p.Http] == "open";
+            bool regOpen = st != null && st.ContainsKey(p.Reg) && st[p.Reg] == "open";
             var sb = new StringBuilder();
             sb.AppendLine("Веб-клиент и OData (порт " + p.Http + "): " + Sost(st, p.Http));
             sb.AppendLine("Конфигуратор (порт " + p.Reg + "): " + Sost(st, p.Reg));
@@ -1035,21 +1037,24 @@ namespace DevZapusk
 
             Color c;
             if (st == null) { sb.Append("Не удалось связаться с сервером проверки. Проверьте интернет и попробуйте ещё раз."); c = Color.DimGray; }
+            else if (httpOpen || regOpen)
+            {
+                string kakie = httpOpen && regOpen ? "видны порты " + p.Http + " (веб-клиент, OData) и " + p.Reg + " (Конфигуратор)"
+                    : httpOpen ? "виден порт " + p.Http + " (веб-клиент, OData)" : "виден порт " + p.Reg + " (Конфигуратор)";
+                sb.Append("⚠ ОПАСНО. Из интернета " + kakie + " - до базы может стучаться кто угодно. Связь по HTTP, без шифрования; пароль можно подбирать перебором.");
+                if (regOpen) sb.Append(" Открытый Конфигуратор - это полный доступ к базе.");
+                if (!vse) sb.Append("\r\n\r\nПричём сервер этой базы слушает только ваш компьютер - значит на вашем адресе отвечает что-то другое (роутер, другая программа или VPN). Проверьте, что именно там открыто.");
+                else sb.Append("\r\n\r\nТак открывать базу в интернет нельзя. Безопасно - только через VPN (одна сеть для своих).");
+                c = Color.Firebrick;
+            }
             else if (!vse)
             {
-                sb.Append("Сейчас сервер базы отвечает только этому компьютеру (галочка «Доступ с других компьютеров» снята). Из интернета в базу не войти в любом случае - это безопасно.\r\n\r\nЧтобы раздавать базу по сети, сначала включите доступ, потом проверьте проброс здесь.");
+                sb.Append("Сейчас сервер базы отвечает только этому компьютеру (галочка «Доступ с других компьютеров» снята). Из интернета в базу не войти - это безопасно.\r\n\r\nЧтобы раздавать базу по сети, сначала включите доступ, потом проверьте проброс здесь.");
                 c = Color.Green;
-            }
-            else if (otkryt)
-            {
-                sb.Append("⚠ ОПАСНО. Порт " + p.Http + " виден из интернета - в вашу базу может стучаться кто угодно. Связь идёт по HTTP, без шифрования; пароль пользователя можно подбирать перебором.");
-                if (regOtkryt) sb.Append(" Порт Конфигуратора " + p.Reg + " тоже открыт - это полный доступ к базе, закройте немедленно.");
-                sb.Append("\r\n\r\nТак открывать базу в интернет нельзя. Безопасно - только через VPN (одна сеть для своих).");
-                c = Color.Firebrick;
             }
             else
             {
-                sb.Append("База открыта в вашей локальной сети, но из интернета порт " + p.Http + " закрыт: проброса на роутере нет, либо внешний IP «серый» или динамический.\r\n\r\nЧтобы впустить из интернета, нужен проброс порта на роутере - но безопаснее раздавать базу через VPN.");
+                sb.Append("База открыта в вашей локальной сети, но из интернета порты " + p.Http + " и " + p.Reg + " закрыты: проброса на роутере нет, либо внешний IP «серый» или динамический.\r\n\r\nЧтобы впустить из интернета, нужен проброс порта на роутере - но безопаснее раздавать базу через VPN.");
                 c = Color.DarkGreen;
             }
             itog.Text = sb.ToString(); itog.ForeColor = c;
