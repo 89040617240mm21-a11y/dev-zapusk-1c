@@ -3,3 +3,4 @@ starye/
 __pycache__/
 
 instrumenty/*/dist/
+server16-portcheck/vylozhit.py
