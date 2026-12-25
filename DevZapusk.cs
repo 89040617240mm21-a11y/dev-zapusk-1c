@@ -27,7 +27,7 @@ using System.Windows.Forms;
 namespace DevZapusk
 {
     // Номер релиза - только здесь: из него заголовок окна и свойства exe.
-    static class Versiya { public const string Nomer = "1.3.0"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
+    static class Versiya { public const string Nomer = "1.3.1"; public const string Imya = "ИИ-Агент oblako.tech релиз " + Nomer; public static string Okno { get { return Brend.Imya + " релиз " + Nomer; } } }
 
     class Baza
     {
@@ -797,7 +797,7 @@ namespace DevZapusk
         public static string Vid(IPAddress a, string karta, bool? dhcp)
         {
             var x = a.GetAddressBytes();
-            string vydan = dhcp == null ? "" : dhcp.Value ? ", выдаёт роутер (DHCP), может смениться" : ", статичный";
+            string vydan = dhcp == null ? "" : dhcp.Value ? ", выдаёт роутер (DHCP), может смениться" : ", задан вручную";
             if (Est(karta, "Radmin")) return "Radmin VPN, постоянный";
             if (Est(karta, "ZeroTier", "Tailscale", "Hamachi", "WireGuard", "Amnezia", "OpenVPN", "TAP-", "Wintun", "VPN")) return "VPN: " + karta.Split('|')[0].Trim();
             if (Est(karta, "VirtualBox", "VMware", "Hyper-V", "vEthernet", "WSL", "Docker")) return "виртуальная сеть этого компьютера";
@@ -857,6 +857,27 @@ namespace DevZapusk
             catch { }
             return "запомнили сегодня";
         }
+        // Проверка снаружи: наш сервер 16 пробует достучаться до портов этого компьютера из интернета.
+        // Чужой адрес указать нельзя - сервер стучит только на того, кто его позвал. Возвращает «порт -> open/refused/timeout».
+        public static Dictionary<int, string> Snaruzhi(out string ip, params int[] porty)
+        {
+            ip = null;
+            try
+            {
+                string u = "https://16.oblako.tech/pc/?port=" + string.Join(",", porty.Select(x => x.ToString()).ToArray());
+                var rq = (HttpWebRequest)WebRequest.Create(u); rq.Timeout = 15000; rq.UserAgent = "ibsrv";
+                using (var rs = rq.GetResponse()) using (var r = new StreamReader(rs.GetResponseStream()))
+                {
+                    string t = r.ReadToEnd();
+                    var m = Regex.Match(t, "\"ip\":\"([^\"]+)\""); if (m.Success) ip = m.Groups[1].Value;
+                    var d = new Dictionary<int, string>();
+                    foreach (Match mm in Regex.Matches(t, "\"port\":(\\d+),\"state\":\"([^\"]+)\""))
+                        d[int.Parse(mm.Groups[1].Value)] = mm.Groups[2].Value;
+                    return d;
+                }
+            }
+            catch { ip = null; return null; }
+        }
         // Правило брандмауэра Windows на порты этой базы. Windows спросит разрешение администратора. false - человек отказался.
         public static bool Brandmauer(Porty p, bool otkryt)
         {
@@ -889,7 +910,7 @@ namespace DevZapusk
             Controls.Add(new Label { Left = 14, Top = 16, Width = 220, Text = "Адрес в ссылках" });
             foreach (var a in Set.Vse()) adr.Items.Add(a);
             var dostup = new CheckBox { Left = 14, Top = 44, Width = 340, Height = 26, Text = "Доступ с других компьютеров", Checked = vse, AutoCheck = false };
-            var vn = new Button { Left = 416, Top = 42, Width = 190, Height = 28, Text = "Узнать внешний IP" };
+            var vn = new Button { Left = 416, Top = 42, Width = 190, Height = 28, Text = "Доступ из интернета..." };
             Controls.AddRange(new Control[] { adr, dostup, vn, info });
             Func<string> root = () => "http://" + Host + ":" + p.Http;
             var rows = new[] {
@@ -926,8 +947,7 @@ namespace DevZapusk
             };
             vn.Click += (s, e) =>
             {
-                vn.Enabled = false; vn.Text = "Спрашиваю...";
-                new Thread(() => { string ip = Set.Vneshnij(); try { BeginInvoke(new Action(() => { vn.Enabled = true; vn.Text = "Узнать внешний IP"; Vneshnij(ip); })); } catch (InvalidOperationException) { } }) { IsBackground = true }.Start();
+                using (var d = new ProverkaInterneta(p, vse)) { d.ShowDialog(this); if (d.NajdenIp != null) Vneshnij(d.NajdenIp); }
             };
         }
         void Vneshnij(string ip)
@@ -951,6 +971,88 @@ namespace DevZapusk
             bool nado = v.Ip != "127.0.0.1" && !vse;
             info.Text = t + (nado ? "\r\nСейчас сервер отвечает только этому компьютеру. Поставьте галочку «Доступ с других компьютеров»." : "");
             info.ForeColor = nado ? Color.Firebrick : Color.DimGray;
+        }
+    }
+
+    // ---------- проверка: видно ли базу из интернета ----------
+    // Наш сервер 16 пробует достучаться до портов этого компьютера снаружи - так же, как это сделал бы чужой.
+    class ProverkaInterneta : Form
+    {
+        public string NajdenIp;
+        readonly Porty p; readonly bool vse;
+        readonly Label vnesh = new Label { Left = 14, Top = 90, Width = 562, Height = 38, ForeColor = Color.DimGray };
+        readonly Label itog = new Label { Left = 14, Top = 134, Width = 562, Height = 150 };
+        readonly Button pr;
+        public ProverkaInterneta(Porty porty, bool slushaetVse)
+        {
+            p = porty; vse = slushaetVse;
+            Text = "Доступ из интернета"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(590, 352);
+            Font = new Font("Segoe UI", 9.5f); BackColor = Color.White; ShowInTaskbar = false;
+            Controls.Add(new Label { Left = 14, Top = 14, Width = 562, Height = 54, ForeColor = Color.DimGray,
+                Text = "Проверяем, видно ли эту базу из интернета. Наш сервер снаружи пробует достучаться до вашего компьютера на порты базы - так же, как это сделал бы чужой. Никаких данных базы при этом не передаётся." });
+            pr = new Button { Left = 14, Top = 68, Width = 190, Height = 28, Text = "Проверить сейчас" };
+            Controls.AddRange(new Control[] { pr, vnesh, itog });
+            var close = new Button { Text = "Закрыть", Left = 476, Top = 314, Width = 100, Height = 28, DialogResult = DialogResult.OK };
+            Controls.Add(close); AcceptButton = CancelButton = close;
+            // Показываем, что помним с прошлого раза, без запроса в сеть.
+            string f = Path.Combine(Core.Home, "vneshnij-ip.txt");
+            try { if (File.Exists(f)) { var t = File.ReadAllText(f).Split('\t'); if (t.Length == 2) vnesh.Text = "Внешний IP (с прошлой проверки): " + t[0] + ", запомнили " + t[1]; } } catch { }
+            if (vnesh.Text == "") vnesh.Text = "Внешний IP пока не узнавали - нажмите «Проверить сейчас».";
+            pr.Click += (s, e) =>
+            {
+                pr.Enabled = false; pr.Text = "Проверяю..."; itog.Text = ""; vnesh.Text = "Спрашиваю сервер...";
+                new Thread(() =>
+                {
+                    string ipVnesh = Set.Vneshnij(), ipSrv; var st = Set.Snaruzhi(out ipSrv, p.Http, p.Reg);
+                    try { BeginInvoke(new Action(() => Pokazat(ipVnesh, ipSrv, st))); } catch (InvalidOperationException) { }
+                }) { IsBackground = true }.Start();
+            };
+        }
+        static string Sost(Dictionary<int, string> st, int port)
+        {
+            string v = st != null && st.ContainsKey(port) ? st[port] : null;
+            if (v == "open") return "ВИДЕН из интернета";
+            if (v == "refused") return "закрыт";
+            if (v == "timeout") return "нет ответа (закрыт)";
+            return "не проверен";
+        }
+        void Pokazat(string ipVnesh, string ipSrv, Dictionary<int, string> st)
+        {
+            pr.Enabled = true; pr.Text = "Проверить ещё раз";
+            NajdenIp = ipVnesh;
+            if (ipVnesh != null) vnesh.Text = "Внешний IP: " + ipVnesh + " - " + Set.NeMenyalsya(ipVnesh) + ". Статичный ли он, точно скажет провайдер.";
+            else vnesh.Text = "Внешний IP узнать не удалось (нет интернета?).";
+
+            bool otkryt = st != null && st.ContainsKey(p.Http) && st[p.Http] == "open";
+            bool regOtkryt = st != null && st.ContainsKey(p.Reg) && st[p.Reg] == "open";
+            var sb = new StringBuilder();
+            sb.AppendLine("Веб-клиент и OData (порт " + p.Http + "): " + Sost(st, p.Http));
+            sb.AppendLine("Конфигуратор (порт " + p.Reg + "): " + Sost(st, p.Reg));
+            sb.AppendLine();
+            if (ipSrv != null && ipVnesh != null && ipSrv != ipVnesh)
+                sb.AppendLine("⚠ Трафик идёт через VPN или прокси: снаружи вас видно как " + ipSrv + ", а не как " + ipVnesh + ". Проверка не про ваш домашний роутер.\r\n");
+
+            Color c;
+            if (st == null) { sb.Append("Не удалось связаться с сервером проверки. Проверьте интернет и попробуйте ещё раз."); c = Color.DimGray; }
+            else if (!vse)
+            {
+                sb.Append("Сейчас сервер базы отвечает только этому компьютеру (галочка «Доступ с других компьютеров» снята). Из интернета в базу не войти в любом случае - это безопасно.\r\n\r\nЧтобы раздавать базу по сети, сначала включите доступ, потом проверьте проброс здесь.");
+                c = Color.Green;
+            }
+            else if (otkryt)
+            {
+                sb.Append("⚠ ОПАСНО. Порт " + p.Http + " виден из интернета - в вашу базу может стучаться кто угодно. Связь идёт по HTTP, без шифрования; пароль пользователя можно подбирать перебором.");
+                if (regOtkryt) sb.Append(" Порт Конфигуратора " + p.Reg + " тоже открыт - это полный доступ к базе, закройте немедленно.");
+                sb.Append("\r\n\r\nТак открывать базу в интернет нельзя. Безопасно - только через VPN (одна сеть для своих).");
+                c = Color.Firebrick;
+            }
+            else
+            {
+                sb.Append("База открыта в вашей локальной сети, но из интернета порт " + p.Http + " закрыт: проброса на роутере нет, либо внешний IP «серый» или динамический.\r\n\r\nЧтобы впустить из интернета, нужен проброс порта на роутере - но безопаснее раздавать базу через VPN.");
+                c = Color.DarkGreen;
+            }
+            itog.Text = sb.ToString(); itog.ForeColor = c;
         }
     }
 
